@@ -1,0 +1,10 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="CpCore/CpCore.vcxproj" Id="dc18d39b-c6b1-4509-b9f4-d22319e36a3d" />
+  <Project Path="HipProcessMaui/HipProcessMaui.csproj" Id="0753ca9a-cd4c-4ec6-91f1-602892c69c9f" />
+</Solution>
