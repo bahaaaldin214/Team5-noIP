@@ -15,13 +15,7 @@ namespace HipProcessMaui.Services
     /// </summary>
     internal static class NativeLibName
     {
-#if WINDOWS
-        public const string Name = "pao_core"; // pao_core.dll
-#elif MACCATALYST || MACOS
-        public const string Name = "pao_core"; // libpao_core.dylib
-#else // Linux/Android/iOS (device)
-        public const string Name = "pao_core"; // libpao_core.so
-#endif
+        public const string Name = "CpCore.dll"; // libpao_core.so
     }
 
     // ---------- Native Interop Types ----------

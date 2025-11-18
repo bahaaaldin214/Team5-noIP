@@ -15,6 +15,8 @@
 
 #if defined(_WIN32)
 #include <windows.h>
+#include <iostream>
+
 #include <direct.h>
 #define PATH_SEP "\\"
 #else
@@ -369,6 +371,29 @@ extern "C" void PAO_CALL pao_render_frame(void) {
 }
 
 
-int main() {
-        return 1;
+// Entry point for the DLL
+BOOL APIENTRY DllMain(HMODULE hModule,
+    DWORD  ul_reason_for_call,
+    LPVOID lpReserved)
+{
+    switch (ul_reason_for_call) {
+    case DLL_PROCESS_ATTACH:
+        OutputDebugStringA("DLL loaded into process.\n");
+        break;
+
+    case DLL_THREAD_ATTACH:
+        OutputDebugStringA("DLL loaded into thread.\n");
+
+        break;
+
+    case DLL_THREAD_DETACH:
+        OutputDebugStringA("DLL unloaded into thread.\n");
+
+        break;
+
+    case DLL_PROCESS_DETACH:
+        OutputDebugStringA("DLL unloaded from process.\n");
+        break;
+    }
+    return TRUE; // Returning FALSE will fail the load
 }
