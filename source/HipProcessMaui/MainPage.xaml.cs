@@ -1,12 +1,17 @@
-﻿namespace HipProcessMaui
+﻿using HipProcessMaui.ViewModels;
+
+namespace HipProcessMaui
 {
     public partial class MainPage : ContentPage
     {
         int count = 0;
 
-        public MainPage()
+        public MainPage(MainViewModel vm)
         {
             InitializeComponent();
+
+            // Set the BindingContext
+            BindingContext = vm;
         }
 
         private void OnCounterClicked(object? sender, EventArgs e)

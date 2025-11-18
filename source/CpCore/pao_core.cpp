@@ -367,3 +367,8 @@ extern "C" bool PAO_CALL pao_attach_render_target(void* /*nativeSurface*/) {
 extern "C" void PAO_CALL pao_render_frame(void) {
     // No-op; implement when you wire a renderer.
 }
+
+
+int main() {
+        return 1;
+}

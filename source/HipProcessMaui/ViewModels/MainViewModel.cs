@@ -20,6 +20,8 @@ namespace HipProcessMaui.ViewModels
 
         public MainViewModel(INativeBridgeService native)
         {
+
+            Console.WriteLine("Created");
             _native = native;
             _native.SetLogger((lvl, msg) => System.Diagnostics.Debug.WriteLine($"[{lvl}] {msg}"));
             _native.SetProgress(new Progress<(double f, string? m)>(p =>
