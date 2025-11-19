@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Main.MainPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:evergine="clr-namespace:Main.Evergine">
+    <Grid RowDefinitions="Auto, *">
+        <VerticalStackLayout Grid.Row="0" Padding="10" Spacing="10">
+
+            <Label Text="This is Evergine running within MAUI" 
+               FontAttributes="Bold" FontSize="16" />
+
+            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+
+                <Button Text="Browse STL File" 
+                    Clicked="OnPickStlClicked"
+                    BackgroundColor="#512BD4"
+                    TextColor="White"/>
+
+                <Label x:Name="SelectedPathLabel" 
+                   Text="No file selected"
+                   VerticalOptions="Center"
+                   TextColor="Gray"/>
+
+            </HorizontalStackLayout>
+
+            <HorizontalStackLayout Spacing="10">
+                <Entry x:Name="PathToRemoveEntry" WidthRequest="300" Placeholder="Key/path to remove" />
+                <Button Text="Remove" Clicked="OnRemoveStlClicked" />
+            </HorizontalStackLayout>
+
+        </VerticalStackLayout>
+        <evergine:EvergineView x:Name="evergineView" Grid.Row="1" />
+
+    </Grid>
+</ContentPage>
