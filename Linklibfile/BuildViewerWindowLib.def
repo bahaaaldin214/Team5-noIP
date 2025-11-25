@@ -1,0 +1,8 @@
+LIBRARY BuildViewerWindowLib
+EXPORTS
+BuildViewerWindowLibInitialize
+BuildViewerWindowLibInitializeWithHandlers
+BuildViewerWindowLibTerminate
+BuildViewerWindowLibPrintStackTrace
+mlxBuildViewerWindow3
+
