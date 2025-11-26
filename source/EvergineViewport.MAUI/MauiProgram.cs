@@ -1,7 +1,6 @@
 using CommunityToolkit.Maui;
+using EvergineViewport.MAUI.ViewModels;
 using Main.Evergine;
-using Main.Services;
-using Main.ViewModels;
 using Microsoft.Extensions.Logging;
 
 namespace Main
@@ -21,11 +20,8 @@ namespace Main
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
-
-            builder.Services.AddSingleton<INativeBridgeService, NativeBridgeService>();
-
-            builder.Services.AddSingleton<MainPage>();
             builder.Services.AddSingleton<MainViewModel>();
+            builder.Services.AddSingleton<MainPage>();
 
 #if DEBUG
             builder.Logging.AddDebug();

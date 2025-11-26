@@ -1,4 +1,5 @@
 using EvergineViewport;
+using EvergineViewport.MAUI.ViewModels;
 using Main.WinUI;
 using SharpYaml.Tokens;
 
@@ -10,18 +11,25 @@ namespace Main
 
         private int keyCounter = 1;
 
+        //private readonly MainViewModel _viewModel;
+
         public MainPage()
         {
             InitializeComponent();
             this.evergineApplication = new MyApplication();
             this.evergineView.Application = this.evergineApplication;
+
+            //_viewModel = viewModel;
+
+
+            //BindingContext = _viewModel;
         }
 
 
         private void OnSceneReady(object? sender, EventArgs e)
         {
-            // Scene is created – you can preload models here if you want
-            // _app.ViewerScene.AddOrUpdateModel("hip1", "C:\\models\\hip1.stl");
+            // Scene is created, we can reopen "unsaved/autosave" changes here
+            
         }
 
         // Example: button to add or update an STL
@@ -34,8 +42,6 @@ namespace Main
                         new Dictionary<DevicePlatform, IEnumerable<string>>
                         {
                     { DevicePlatform.WinUI, new[] { ".stl" } },
-                    { DevicePlatform.Android, new[] { "application/vnd.ms-pki.stl", "*/*" } }, // Android MIME types can be tricky
-                    { DevicePlatform.iOS, new[] { "public.standard-tesselated-geometry-format" } },
                     { DevicePlatform.macOS, new[] { "stl" } }
                         });
 
@@ -46,20 +52,23 @@ namespace Main
                 };
 
                 // 2. Open the File Picker
-                var result = await FilePicker.Default.PickAsync(options);
+                var results = await FilePicker.Default.PickMultipleAsync(options);
 
-                if (result != null)
+                if (results != null)
                 {
-                    // 3. Get the path
-                    string fullPath = result.FullPath;
+                    foreach (var result in results)
+                    {
+                        // 3. Get the path
+                        string fullPath = result.FullPath;
 
-                    // Update the UI so the user sees what they picked
-                    SelectedPathLabel.Text = result.FileName;
-                    SelectedPathLabel.TextColor = Colors.White;
+                        // Update the UI so the user sees what they picked
+                        SelectedPathLabel.Text = result.FileName;
+                        SelectedPathLabel.TextColor = Colors.White;
 
-                    // 4. Call your existing logic to actually load the model
-                    // (Assuming you have a method that takes the path string)
-                    LoadStlModel(fullPath);
+                        // 4. Call your existing logic to actually load the model
+                        // (Assuming you have a method that takes the path string)
+                        LoadStlModel(fullPath);
+                    }
                 }
             }
             catch (Exception ex)

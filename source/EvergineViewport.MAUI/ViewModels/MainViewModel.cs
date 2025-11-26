@@ -1,85 +1,79 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Main.Services;
+using EvergineViewport.MAUI.Models;
+using EvergineViewport.MAUI.Services;
+using System.Collections.ObjectModel;
+using System.Numerics;
 
-
-namespace Main.ViewModels
+namespace EvergineViewport.MAUI.ViewModels
 {
     public partial class MainViewModel : ObservableObject
     {
-        private readonly INativeBridgeService _native;
-        private CancellationTokenSource? _cts;
+        [ObservableProperty]
+        private PatientModel currentPatient;
 
-        [ObservableProperty] private double _progress;
-        [ObservableProperty] private string _status = "Idle";
+        [ObservableProperty]
+        private MeshModel selectedMesh;
 
-        public MainViewModel(INativeBridgeService native)
+        public ObservableCollection<PatientModel> Patients => PatientManager.Instance.Patients;
+
+        public MainViewModel()
         {
-
-            Console.WriteLine("Created");
-            _native = native;
-            _native.SetLogger((lvl, msg) => System.Diagnostics.Debug.WriteLine($"[{lvl}] {msg}"));
-            _native.SetProgress(new Progress<(double f, string? m)>(p =>
-            {
-                Progress = p.f;
-                Status = p.m ?? $"Progress: {p.f:P0}";
-            }));
+            // Initialize with dummy data or load from DB
+            PatientManager.Instance.CreatePatient("John Doe", "MRN-12345");
+            CurrentPatient = PatientManager.Instance.ActivePatient;
         }
 
         [RelayCommand]
-        private async Task RunPipelineAsync()
+        public async Task ImportStl()
         {
-            _cts?.Cancel();
-            _cts = new CancellationTokenSource();
-
             try
             {
-                Status = "Loading mesh…";
-                using var mesh = await _native.LoadMeshAsync("/path/to/input.stl", _cts.Token);
-
-                Status = "Preprocessing…";
-                _native.Preprocess(mesh);
-
-                Status = "PAO cut…";
-                var pao = _native.PaoCut(mesh, new PaoParams
+                var result = await FilePicker.Default.PickAsync();
+                if (result != null)
                 {
-                    CutThicknessMm = 2.0,
-                    ToolRadiusMm = 0.5,
-                    EnableSmoothing = 1,
-                    SmoothLambda = 0.1
-                });
+                    string path = result.FullPath;
+                    string name = result.FileName;
 
-                Status = "DEA solve…";
-                var res = await _native.DeaSolveAsync(pao, new DeaParams
-                {
-                    MaxIters = 2000,
-                    Tolerance = 1e-6,
-                    StepSize = 0.05,
-                    Threads = 0,
-                    EnableCollisionChecks = 1
-                }, _cts.Token);
+                    // This calls C++ Core -> Data Manager -> Returns ID
+                    var mesh = PatientManager.Instance.ImportMesh(name, path);
 
-                Status = "Fetching results…";
-                var field = _native.GetScalarField(res);
-                // TODO: bind to charts/colormaps in UI
-                Status = $"Done. Field samples: {field.Length}";
-            }
-            catch (OperationCanceledException)
-            {
-                Status = "Canceled.";
+                    // Trigger your Evergine Loader logic here (visuals)
+                    // EvergineService.LoadMesh(mesh);
+                }
             }
             catch (Exception ex)
             {
-                Status = $"Error: {ex.Message}";
+                // Handle error
             }
         }
 
         [RelayCommand]
-        private void Cancel() => _cts?.Cancel();
+        public void CreateNewSession()
+        {
+            if (CurrentPatient != null)
+            {
+                PatientManager.Instance.CreateSession(CurrentPatient.Id, $"Session {DateTime.Now:g}");
+            }
+        }
+
+        [RelayCommand]
+        public async Task RunMatlabPipeline()
+        {
+            if (SelectedMesh != null)
+            {
+                // This executes the C++ -> MATLAB bridge
+                await PatientManager.Instance.RunMakePatches(SelectedMesh);
+            }
+        }
+
+        // Call this from your Gizmo Behavior when user drags the object
+        public void OnGizmoMoved(Matrix4x4 newTransform)
+        {
+            if (SelectedMesh != null)
+            {
+                PatientManager.Instance.UpdateMeshTransform(SelectedMesh, newTransform);
+            }
+        }
     }
 }

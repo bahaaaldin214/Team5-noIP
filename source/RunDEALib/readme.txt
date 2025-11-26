@@ -1,3 +1,4 @@
+Run_DEALib C++ Shared Library
 
 1. Prerequisites for Deployment 
 
@@ -21,10 +22,33 @@ in the MathWorks Documentation Center.
 
 2. Files to Deploy and Package
 
+Starting with R2018a, MATLAB Compiler SDK generates two types of C++ shared library 
+ interfaces:
+- legacy, using the mwArray interface
+- generic, using the MATLAB Data API introduced in R2017b
+MathWorks recommends the MATLAB Data API, which uses modern C++ features for efficient 
+ execution and programming.
+Files for the legacy interface can be found in the directory where this readme file is 
+ located.
+Files for the generic interface can be found in the v2\generic_interface subdirectory.
+
+Files to Package for the Legacy Interface
+=========================================
+-Run_DEALib.dll
+-Run_DEALib.h
+-Run_DEALib.lib
+-MCRInstaller.exe 
+    Note: if end users are unable to download the MATLAB Runtime using the
+    instructions in the previous section, include it when building your 
+    component by clicking the "Runtime included in package" link in the
+    Deployment Tool.
+-This readme file
+
 Files to Package for the Generic Interface
+(in the v2\generic_interface subdirectory)
 ==========================================
 -Run_DEALib.ctf (component technology file) 
--This readme file
+-readme.txt
 
 3. Definitions
 
@@ -33,5 +57,7 @@ https://www.mathworks.com/help and select MATLAB Compiler >
 Getting Started > About Application Deployment >
 Deployment Product Terms in the MathWorks Documentation
 Center.
+
+
 
 

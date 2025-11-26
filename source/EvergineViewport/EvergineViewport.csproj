@@ -4,6 +4,7 @@
 		<GenerateEvergineContent>True</GenerateEvergineContent>
 		<GenerateEvergineAssets>False</GenerateEvergineAssets>
 		<GenerateEvergineScenesCode>True</GenerateEvergineScenesCode>
+		<Platforms>AnyCPU;x64</Platforms>
 	</PropertyGroup>
 	<ItemGroup>
 		<PackageReference Include="Evergine.Common" Version="2025.10.21.59" />
