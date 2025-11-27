@@ -11,18 +11,17 @@ namespace Main
 
         private int keyCounter = 1;
 
-        //private readonly MainViewModel _viewModel;
+        private readonly MainViewModel _viewModel;
 
-        public MainPage()
+        public MainPage(MainViewModel viewModel)
         {
             InitializeComponent();
             this.evergineApplication = new MyApplication();
             this.evergineView.Application = this.evergineApplication;
 
-            //_viewModel = viewModel;
+            _viewModel = viewModel;
 
-
-            //BindingContext = _viewModel;
+            BindingContext = _viewModel;
         }
 
 

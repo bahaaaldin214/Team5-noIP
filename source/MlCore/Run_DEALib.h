@@ -158,7 +158,7 @@ bool MW_CALL_CONV mlxTransformPoint3d(int nlhs, mxArray *plhs[], int nrhs, mxArr
 /* On Windows, use __declspec to control the exported API */
 #if defined(_MSC_VER) || defined(__MINGW64__)
 
-#ifdef EXPORTING_Run_DEALib
+#ifdef MLCORE_EXPORTS
 #define PUBLIC_Run_DEALib_CPP_API __declspec(dllexport)
 #else
 #define PUBLIC_Run_DEALib_CPP_API __declspec(dllimport)

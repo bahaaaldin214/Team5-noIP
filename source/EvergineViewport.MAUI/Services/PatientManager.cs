@@ -1,7 +1,8 @@
-﻿using System.Collections.ObjectModel;
-using System.Numerics;
-using EvergineViewport.MAUI.Models;
+﻿using EvergineViewport.MAUI.Models;
 using Microsoft.Maui.ApplicationModel; // Required for MainThread
+using System.Collections.ObjectModel;
+using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace EvergineViewport.MAUI.Services
 {
@@ -34,6 +35,9 @@ namespace EvergineViewport.MAUI.Services
         public PatientModel CreatePatient(string name, string mrn)
         {
             // 1. C++ Call (Thread-safe on C++ side)
+       
+            NativeTest.pao_init(); 
+
             int id = Native.Native_CreatePatient(name, mrn);
 
             var newPatient = new PatientModel { Id = id, Name = name, MRN = mrn };

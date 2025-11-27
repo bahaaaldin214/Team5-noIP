@@ -1,6 +1,6 @@
 ﻿#include "pao_core.h"
 #include "DataManager.h"
-#include "MatlabBridge.h" // Link to the Bridge
+#include "../MlCore/MatlabBridge.h" // Link to the Bridge
 
 // --- EXPORTED FUNCTION IMPLEMENTATIONS ---
 

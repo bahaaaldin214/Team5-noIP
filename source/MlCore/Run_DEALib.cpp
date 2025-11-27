@@ -94,44 +94,6 @@ static int mclDefaultErrorHandler(const char *s)
 #endif
 
 LIB_Run_DEALib_C_API 
-bool MW_CALL_CONV Run_DEALibInitializeWithHandlers(
-    mclOutputHandlerFcn error_handler,
-    mclOutputHandlerFcn print_handler)
-{
-    int bResult = 0;
-    if (_mcr_inst)
-        return true;
-    if (!mclmcrInitialize())
-        return false;
-    if (!GetModuleFileName(GetModuleHandle("Run_DEALib"), path_to_dll, _MAX_PATH))
-        return false;
-    {
-        mclCtfStream ctfStream = 
-            mclGetEmbeddedCtfStream(path_to_dll);
-        if (ctfStream) {
-            bResult = mclInitializeComponentInstanceEmbedded(&_mcr_inst,
-                                                             error_handler, 
-                                                             print_handler,
-                                                             ctfStream,
-                                                             NULL);
-            mclDestroyStream(ctfStream);
-        } else {
-            bResult = 0;
-        }
-    }  
-    if (!bResult)
-    return false;
-    return true;
-}
-
-LIB_Run_DEALib_C_API 
-bool MW_CALL_CONV Run_DEALibInitialize(void)
-{
-    return Run_DEALibInitializeWithHandlers(mclDefaultErrorHandler, 
-                                          mclDefaultPrintHandler);
-}
-
-LIB_Run_DEALib_C_API 
 void MW_CALL_CONV Run_DEALibTerminate(void)
 {
     if (_mcr_inst)
