@@ -1,33 +1,32 @@
-# EvergineViewport
+# Project Status & Tech Notes
 
-## Introduction
+Here is where the project stands right now. The pipeline is fully connected: **MAUI (C#) -> C++ Core -> MATLAB Runtime**.
 
-TODO: Give a short introduction of your project. Let this section explain the objectives or the motivation behind this project.
+### What's Working
+* **GUI:** Evergine Viewport is up and running inside the MAUI shell.
+* **Backend:** `CpCore` (Native C++) is successfully loading `MlCore` and `Run_DEALib`.
+* **Integration:** The "DLL Hell" is solved. We can call native C++ functions from C# and they successfully trigger the MATLAB runtime logic.
+* **Environment:** The `.csproj` is set up to automatically copy necessary DLLs (including the runtime) to the AppX build folder.
 
-## Getting Started
+### What's Missing / TODOs
+* **MATLAB GUI Port:** The old MATLAB GUI logic needs to be recreated in C# (MAUI).
+    * *Implication:* We need to expose more API-level functions in `pao_core.h` to drive this logic from the C# side.
+* **MacCatalyst:** Currently broken. We need to implement a custom `EvergineViewHandler` for Mac (Evergine only gave us the Windows template).
+* **Code Cleanup:** There are `// TODO` comments scattered throughout the code for specific implementation details we skipped to get the pipeline running.
+* **ARM64:** Configs exist, but untested. Stick to x64 for now.
 
-TODO: Guide users through getting your code up and running on their own system. In this section you can talk about:
+### How to Build & Run
 
-1. Installation process
-2. Software dependencies
-3. Latest releases
-4. API references
+**Prerequisites:**
+1.  **MATLAB Runtime (Crucial):**
+    * Go to the `RunDEALib` folder and read `readme.txt`.
+    * Download and install the specific version linked there.
+    * **Important:** You must add the runtime `bin/win64` folder to your System PATH to compile the `MlCore` project successfully.
 
-## Build and Test
+**Running:**
+* Open the solution in Visual Studio.
+* Select **Debug** configuration.
+* Select **x64** (ARM64 might fail, x86 definitely will).
+* Run `EvergineViewport.MAUI`.
 
-TODO: Describe and show how to build your code and run the tests.
-
-## Contribute
-
-TODO: Explain how other users and developers can contribute to make your code better.
-
-If you want to learn more about creating good readme files then refer the following [guidelines](https://docs.microsoft.com/en-us/azure/devops/repos/git/create-a-readme?view=azure-devops).
-
-----
-Powered by **[Evergine](http://www.evergine.com)**
-
-LET'S CONNECT!
-
-- [Youtube](https://www.youtube.com/subscription_center?add_user=EvergineChannel)
-- [Twitter](https://twitter.com/EvergineTeam)
-- [Blog](http://geeks.ms/evergineteam/)
+**Note:** If you get a `DllNotFoundException` related to `Run_DEALib`, check that the runtime DLLs are correctly copying to the bin output (should be handled by the `.csproj` now).
