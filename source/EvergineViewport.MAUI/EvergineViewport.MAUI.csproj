@@ -24,26 +24,26 @@
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
-
+	<PropertyGroup>
+		<MatlabRuntimePath>C:\Program Files\MATLAB\MATLAB Runtime\R2023b\runtime\win64</MatlabRuntimePath>
+	</PropertyGroup>
 	<ItemGroup>
 		<Content Include="$(SolutionDir)RunDEALib\Run_DEALib.dll">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>false</Visible>
 		</Content>
-		<Content Include="$(SolutionDir)x64\$(Configuration)\Test.dll">
-			<Link>Test.dll</Link>
+
+		<!-- MATLAB Runtime DLLs  -->
+		<Content Include="$(MatlabRuntimePath)\mclmcrrt*.dll">
+			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>false</Visible>
+			<Visible>False</Visible>
 		</Content>
-		<Content Include="$(SolutionDir)x64\$(Configuration)\CpCore.dll">
-			<Link>CpCore.dll</Link>
+
+		<Content Condition="'$(Platform)' == 'AnyCPU'" Include="$(SolutionDir)x64\$(Configuration)\*.dll">
+			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>false</Visible>
-		</Content>
-		<Content Include="$(SolutionDir)x64\$(Configuration)\MlCore.dll">
-			<Link>MlCore.dll</Link>
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>false</Visible>
+			<Visible>False</Visible>
 		</Content>
 	</ItemGroup>
 

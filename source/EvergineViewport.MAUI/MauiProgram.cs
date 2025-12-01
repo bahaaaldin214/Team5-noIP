@@ -10,7 +10,8 @@ namespace Main
     {
         public static MauiApp CreateMauiApp()
         {
-            InitializeNativeDependencies();
+            //InitializeNativeDependencies();
+            //We might need to initialize other native dependencies here in the future, speceifically when shipping the package
 
             var builder = MauiApp.CreateBuilder();
             builder
@@ -38,7 +39,7 @@ namespace Main
         {
             try
             {
-                // 1. HARDCODE THE PATH to the MATLAB Runtime DLL (R2023b = v9.14)
+                // 1. HARDCODE THE PATH to the MATLAB Runtime DLL (R2023b = v23.2)
                 // Verify this path exists on your machine!
                 string matlabRuntimeDll = @"C:\Program Files\MATLAB\MATLAB Runtime\R2023b\runtime\win64\mclmcrrt23_2.dll";
 
