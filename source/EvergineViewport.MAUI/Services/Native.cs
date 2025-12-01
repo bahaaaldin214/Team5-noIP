@@ -4,13 +4,6 @@ using System.Runtime.InteropServices;
 namespace EvergineViewport.MAUI.Services
 {
 
-    internal static class NativeTest
-    {
-        [DllImport("Test", CallingConvention = CallingConvention.Cdecl)]
-        [return: MarshalAs(UnmanagedType.I1)]    // native bool (1 byte) → C# bool
-        public static extern bool pao_init();
-    }
-
     public static class Native
     {
         private const string DllName = "CpCore";

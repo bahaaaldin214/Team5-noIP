@@ -25,12 +25,27 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
-  <ItemGroup>
- 
-    <Content Include="$(SolutionDir)RunDEALib\Run_DEALib.dll">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
+	<ItemGroup>
+		<Content Include="$(SolutionDir)RunDEALib\Run_DEALib.dll">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</Content>
+		<Content Include="$(SolutionDir)x64\$(Configuration)\Test.dll">
+			<Link>Test.dll</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</Content>
+		<Content Include="$(SolutionDir)x64\$(Configuration)\CpCore.dll">
+			<Link>CpCore.dll</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</Content>
+		<Content Include="$(SolutionDir)x64\$(Configuration)\MlCore.dll">
+			<Link>MlCore.dll</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</Content>
+	</ItemGroup>
 
   <ItemGroup>
 		<!-- App Icon -->
@@ -57,6 +72,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<ProjectReference Include="..\CpCore\CpCore.vcxproj" />
 		<ProjectReference Include="..\EvergineViewport\EvergineViewport.csproj" />
 	</ItemGroup>
 

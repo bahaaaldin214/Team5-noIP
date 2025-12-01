@@ -32,12 +32,45 @@ namespace EvergineViewport.MAUI.Services
             set { lock (_stateLock) _activeSession = value; }
         }
 
+
+        public static void DebugDependencies()
+        {
+            string basePath = AppDomain.CurrentDomain.BaseDirectory;
+            System.Diagnostics.Debug.WriteLine($"[NATIVE] Base Directory: {basePath}");
+
+            // List dependencies in order: Leaf -> Root
+            // 1. Run_DEALib (Depends on MATLAB Runtime)
+            // 2. MlCore (Depends on Run_DEALib)
+            // 3. CpCore (Depends on MlCore)
+            string[] libs = { "Run_DEALib.dll", "MlCore.dll", "CpCore.dll" };
+
+            foreach (var lib in libs)
+            {
+                string path = System.IO.Path.Combine(basePath, lib);
+                bool exists = System.IO.File.Exists(path);
+                System.Diagnostics.Debug.WriteLine($"[NATIVE] Checking {lib}: {(exists ? "FOUND" : "MISSING")} at {path}");
+
+                if (exists)
+                {
+                    // Try to load it explicitly to see if Windows accepts its dependencies
+                    if (NativeLibrary.TryLoad(path, out IntPtr handle))
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[NATIVE] SUCCESS: Loaded {lib}");
+                    }
+                    else
+                    {
+                        // If this fails, it means a dependency OF this lib is missing (e.g., MATLAB Runtime)
+                        System.Diagnostics.Debug.WriteLine($"[NATIVE] FAILED: Could not load {lib}. A dependency is missing.");
+
+                        // If Run_DEALib fails, it's 100% the MATLAB Runtime path.
+                    }
+                }
+            }
+        }
+
         public PatientModel CreatePatient(string name, string mrn)
         {
             // 1. C++ Call (Thread-safe on C++ side)
-       
-            NativeTest.pao_init(); 
-
             int id = Native.Native_CreatePatient(name, mrn);
 
             var newPatient = new PatientModel { Id = id, Name = name, MRN = mrn };
