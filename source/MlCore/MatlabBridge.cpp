@@ -2,27 +2,28 @@
 
 #include "MatlabBridge.h"
 #include "Run_DEALib.h"
-#include <iostream>
+
 
 MatlabBridge& MatlabBridge::Instance() {
     static MatlabBridge instance;
     return instance;
 }
 
-
 static int MyPrintHandler(const char* s) {
-    // Forward to Visual Studio Output window for debugging
-    OutputDebugStringA(s); 
-	std::cout << s <<std::endl; // Also print to console
-    return strlen(s); // return number of chars "written"
-}
-
-static int MyErrorHandler(const char* s) {
+#ifdef _WIN32
     OutputDebugStringA(s);
-	std::cerr << s << std::endl;
+#endif
+    std::cout << s << std::endl;
     return strlen(s);
 }
 
+static int MyErrorHandler(const char* s) {
+#ifdef _WIN32
+    OutputDebugStringA(s);
+#endif
+    std::cerr << s << std::endl;
+    return strlen(s);
+}
 bool MatlabBridge::Initialize() {
     std::lock_guard<std::mutex> lock(_mtx);
     if (isInitialized) return true;
