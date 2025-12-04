@@ -1,12 +1,6 @@
 #pragma once
 
-#if defined(_WIN32)
-#define CP_API __declspec(dllexport)
-#elif defined(__APPLE__) || defined(__linux__)
-#define CP_API __attribute__((visibility("default")))
-#else
-#define CP_API
-#endif
+#define CP_API extern "C" __declspec(dllexport)
 
 // Data Management API
 CP_API int Native_CreatePatient(const char* name, const char* mrn);
