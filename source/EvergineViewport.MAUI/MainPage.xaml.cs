@@ -99,5 +99,17 @@ namespace Main
 
             evergineApplication.ViewerScene.RemoveModel(key);
         }
+
+        private void OnRunProcessingClicked(object sender, EventArgs e)
+        {
+            // Stand-in right now for future code, here for prototype
+            Console.WriteLine("Run Processing Button Clicked");
+        }
+
+        private void OnResetViewClicked(object sender, EventArgs e)
+        {
+            // Stand-in right now for future code, here for prototype
+            Console.WriteLine("Reset View Clicked");
+        }
     }
 }

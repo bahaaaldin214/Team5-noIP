@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:evergine="clr-namespace:Main.Evergine">
-    <Grid RowDefinitions="Auto, *">
+    <Grid RowDefinitions="Auto, Auto, *">
         <VerticalStackLayout Grid.Row="0" Padding="10" Spacing="10">
 
             <Label Text="This is Evergine running within MAUI" 
@@ -30,7 +30,29 @@
             </HorizontalStackLayout>
 
         </VerticalStackLayout>
-        <evergine:EvergineView x:Name="evergineView" Grid.Row="1" />
+        
+        <!-- adding processing buttons (just for prototyping for right now) -->
+        <HorizontalStackLayout Grid.Row="1"
+                               Padding="10"
+                               Spacing="15"
+                               HorizontalOptions="Center">
+
+            <Button Text="Run Processing"
+                    Clicked="OnRunProcessingClicked"
+                    BackgroundColor="Green"
+                    TextColor="White" />
+
+            <Button Text="Reset View"
+                    Clicked="OnResetViewClicked"
+                    BackgroundColor="DimGray"
+                    TextColor="White" />
+      
+        </HorizontalStackLayout>
+
+        <Grid Grid.Row="2" Padding="10">
+            <evergine:EvergineView x:Name="evergineView" />
+        </Grid>
+        
 
     </Grid>
 </ContentPage>
