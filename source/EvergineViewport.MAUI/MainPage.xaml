@@ -2,6 +2,7 @@
 <ContentPage
     x:Class="Main.MainPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:Views="clr-namespace:EvergineViewport.MAUI.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:evergine="clr-namespace:Main.Evergine">
     <Grid RowDefinitions="Auto, Auto, *">
@@ -30,13 +31,57 @@
             </HorizontalStackLayout>
 
         </VerticalStackLayout>
-        
-        <!-- adding processing buttons (just for prototyping for right now) -->
-        <HorizontalStackLayout Grid.Row="1"
-                               Padding="10"
-                               Spacing="15"
-                               HorizontalOptions="Center">
+
+        <Views:NewContent1>
             
+        </Views:NewContent1>
+
+        <!-- adding processing buttons (just for prototyping for right now) -->
+        <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="10">
+
+            <Button Text="Choose Directory"
+                    BackgroundColor="#FCA258"
+                    TextColor="White" 
+                    HorizontalOptions="Start"/>
+
+            <Picker x:Name="Laterality"
+                    Title="Choose Lateraltiy"
+                    BackgroundColor="DarkCyan"
+                    TextColor="White"
+                    HorizontalOptions="Start">
+                <Picker.ItemsSource>
+                <x:Array Type="{x:Type x:String}">
+                    <x:String>Left</x:String>
+                    <x:String>Right</x:String>
+                </x:Array>
+                </Picker.ItemsSource>
+            </Picker>
+
+            <Picker x:Name="PrePostOp"
+                    Title="PrePost Op"
+                    BackgroundColor="#FCA258"
+                    TextColor="White"
+                    HorizontalOptions="Start">
+                <Picker.ItemsSource>
+                    <x:Array Type="{x:Type x:String}">
+                        <x:String>Pre Op</x:String>
+                        <x:String>Post Op</x:String>
+                    </x:Array>
+                </Picker.ItemsSource>
+            </Picker>
+
+
+            <Button Text="Generate Isosurfaces"
+                    BackgroundColor="#FCA258"
+                    TextColor="White"
+                    HorizontalOptions="Start"/>
+
+            <Button Text="Surfaces Models"
+                    BackgroundColor="DarkCyan"
+                    TextColor="White" 
+                    HorizontalOptions="Start"/>
+
+
             <!-- Buttons in Matlab GUI:
             
             ON LEFT SIDE:
@@ -122,6 +167,8 @@
             ?? VW.userdata.neck access (function?)
             
             -->
+                
+            <!-- Add User Control (XAML)?-->
 
             <Button Text="Run Processing"
                     Clicked="OnRunProcessingClicked"
@@ -132,13 +179,18 @@
                     Clicked="OnResetViewClicked"
                     BackgroundColor="DimGray"
                     TextColor="White" />
-      
-        </HorizontalStackLayout>
+
+            
+
+        </VerticalStackLayout>
+
 
         <Grid Grid.Row="2" Padding="10">
             <evergine:EvergineView x:Name="evergineView" />
         </Grid>
-        
+
+
+
 
     </Grid>
 </ContentPage>
