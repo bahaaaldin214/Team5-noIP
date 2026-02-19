@@ -405,3 +405,5 @@ EvergineContent.cs
 !**/Content/**/*.obj
 **/wwwroot/lib/
 **/wwwroot/evergine.js
+
+*/DOXYOUT/*
