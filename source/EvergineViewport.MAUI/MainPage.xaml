@@ -5,8 +5,10 @@
     xmlns:Views="clr-namespace:EvergineViewport.MAUI.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:evergine="clr-namespace:Main.Evergine">
-    <Grid RowDefinitions="Auto, Auto, *">
-        <VerticalStackLayout Grid.Row="0" Padding="10" Spacing="10">
+    <Grid RowDefinitions="Auto, Auto, *" 
+          ColumnDefinitions="Auto, *, Auto">
+        <!--
+        <VerticalStackLayout Grid.Row="0" Grid.Column="0" Padding="10" Spacing="10">
 
             <Label Text="This is Evergine running within MAUI" 
                FontAttributes="Bold" FontSize="16" />
@@ -35,54 +37,139 @@
         <Views:NewContent1>
             
         </Views:NewContent1>
+        -->
 
         <!-- adding processing buttons (just for prototyping for right now) -->
-        <VerticalStackLayout Grid.Row="1" Padding="10" Spacing="10">
 
-            <Button Text="Choose Directory"
-                    BackgroundColor="#FCA258"
+
+        <ScrollView Grid.Row="0" 
+                    Grid.Column="0"
+                    Grid.RowSpan="3">
+
+
+            <VerticalStackLayout Padding="10" 
+                             Spacing="10">
+
+                <Button Text="Choose Directory"
+                    BackgroundColor="CornflowerBlue"
                     TextColor="White" 
-                    HorizontalOptions="Start"/>
+                    HorizontalOptions="Fill"
+                    Clicked="OnPickStlClicked"/>
 
-            <Picker x:Name="Laterality"
-                    Title="Choose Lateraltiy"
-                    BackgroundColor="DarkCyan"
+                <Picker x:Name="Laterality"
+                    Title="Choose Laterality"
+                    BackgroundColor="MediumSeaGreen"
                     TextColor="White"
-                    HorizontalOptions="Start">
-                <Picker.ItemsSource>
-                <x:Array Type="{x:Type x:String}">
-                    <x:String>Left</x:String>
-                    <x:String>Right</x:String>
-                </x:Array>
-                </Picker.ItemsSource>
-            </Picker>
+                    HorizontalOptions="Fill">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Left</x:String>
+                            <x:String>Right</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
 
-            <Picker x:Name="PrePostOp"
-                    Title="PrePost Op"
-                    BackgroundColor="#FCA258"
+                <Picker x:Name="PrePostOp"
+                    Title="Pre/Post Op"
+                    BackgroundColor="CornflowerBlue"
                     TextColor="White"
-                    HorizontalOptions="Start">
-                <Picker.ItemsSource>
-                    <x:Array Type="{x:Type x:String}">
-                        <x:String>Pre Op</x:String>
-                        <x:String>Post Op</x:String>
-                    </x:Array>
-                </Picker.ItemsSource>
-            </Picker>
+                    HorizontalOptions="Fill">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Pre Op</x:String>
+                            <x:String>Post Op</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
 
 
-            <Button Text="Generate Isosurfaces"
-                    BackgroundColor="#FCA258"
+                <Button Text="Generate Isosurfaces"
+                    BackgroundColor="MediumSeaGreen"
                     TextColor="White"
-                    HorizontalOptions="Start"/>
+                    HorizontalOptions="Fill"/>
 
-            <Button Text="Surfaces Models"
-                    BackgroundColor="DarkCyan"
+                <Button Text="Surfaces Models"
+                    BackgroundColor="CornflowerBlue"
                     TextColor="White" 
-                    HorizontalOptions="Start"/>
+                    HorizontalOptions="Fill"/>
+
+                <Button Text="Generate Regional Subchondral Bone"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"/>
+
+                <Button Text="Cartilage Project"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"/>
+
+                <Button Text="Cartilage Smooth"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Pelvis Alignment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Pelvis Alignment With No Superior"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Femur Alignment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Femur Alignment With No Superior"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Cut PAO Fragment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Run DEA"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Calculate Overexposures"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Subdivide Acetabular Cartilage"
+                        BackgroundColor="MediumSeaGreen"
+                        TextColor="White"
+                        HorizontalOptions="Fill" />
+
+                <Button Text="Regional Contact Stresses"
+                        BackgroundColor="CornflowerBlue"
+                        TextColor="White"
+                        HorizontalOptions="Fill" />
+
+                <Button Text="Brute Force Optimization"
+                        BackgroundColor="MediumSeaGreen"
+                        TextColor="White"
+                        HorizontalOptions="Fill" />
+
+                <Button Text="Run DEA PostOp Model 1 (PAO)"
+                        BackgroundColor="CornflowerBlue"
+                        TextColor="White"
+                        HorizontalOptions="Fill" />
+
+                <Button Text="Run DEA PostOp Model 2 (OCP + PAO)"
+                        BackgroundColor="MediumSeaGreen"
+                        TextColor="White"
+                        HorizontalOptions="Fill" />
 
 
-            <!-- Buttons in Matlab GUI:
+                <!-- Buttons in Matlab GUI:
             
             ON LEFT SIDE:
             Choose Directory
@@ -167,26 +254,43 @@
             ?? VW.userdata.neck access (function?)
             
             -->
+
+                <!-- Add User Control (XAML)?-->
+
+
+
+            </VerticalStackLayout>
+             
+        </ScrollView>
+
+        <ScrollView Grid.Row="0" 
+                    Grid.Column="2"
+                    Grid.RowSpan="3">
+
+            <VerticalStackLayout Padding="10"
+                                 Spacing="10">
                 
-            <!-- Add User Control (XAML)?-->
+                <!-- for right side buttons/toggles -->
+                
+                
+            </VerticalStackLayout>
+        </ScrollView>
+        
 
-            <Button Text="Run Processing"
-                    Clicked="OnRunProcessingClicked"
-                    BackgroundColor="Green"
-                    TextColor="White" />
-
-            <Button Text="Reset View"
-                    Clicked="OnResetViewClicked"
-                    BackgroundColor="DimGray"
-                    TextColor="White" />
-
-            
-
-        </VerticalStackLayout>
-
-
-        <Grid Grid.Row="2" Padding="10">
+        <!--
+        <Grid Grid.Row="0" 
+              Grid.Column="1" 
+              Padding="10">
             <evergine:EvergineView x:Name="evergineView" />
+        </Grid>
+        -->
+
+        <Grid Grid.Row="0"
+              Grid.Column="1"
+              Grid.RowSpan="3"
+              HorizontalOptions="Fill"
+              VerticalOptions="Fill">
+            <evergine:EvergineView x:Name="evergineView"/>
         </Grid>
 
 

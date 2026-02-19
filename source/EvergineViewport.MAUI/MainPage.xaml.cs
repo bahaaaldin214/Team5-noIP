@@ -31,12 +31,12 @@ namespace Main
             
         }
 
-        // Example: button to add or update an STL
+        // Open STL file
         private async void OnPickStlClicked(object sender, EventArgs e)
         {
             try
             {
-                // 1. Define the file type (Optional: restricts to .stl only)
+                // Define file type
                 var stlFileType = new FilePickerFileType(
                         new Dictionary<DevicePlatform, IEnumerable<string>>
                         {
@@ -50,34 +50,34 @@ namespace Main
                     FileTypes = stlFileType,
                 };
 
-                // 2. Open the File Picker
+                // Open file picker interface
                 var results = await FilePicker.Default.PickMultipleAsync(options);
 
                 if (results != null)
                 {
                     foreach (var result in results)
                     {
-                        // 3. Get the path
+                        // Grab path
                         string fullPath = result.FullPath;
 
                         // Update the UI so the user sees what they picked
-                        SelectedPathLabel.Text = result.FileName;
-                        SelectedPathLabel.TextColor = Colors.White;
+                        // SelectedPathLabel.Text = result.FileName;
+                        // SelectedPathLabel.TextColor = Colors.White;
+                       
 
-                        // 4. Call your existing logic to actually load the model
-                        // (Assuming you have a method that takes the path string)
+                        // Actually load the model
                         LoadStlModel(fullPath);
                     }
                 }
             }
             catch (Exception ex)
             {
-                // Handle errors (like user cancelling or permission issues)
+                // Error handling
                 Console.WriteLine($"Error picking file: {ex.Message} {e.ToString()}");
             }
         }
 
-        // Example of how you might pass it to your Evergine logic
+        // Actual passing to Evergine logic
         private void LoadStlModel(string path)
         {
             try
@@ -93,11 +93,11 @@ namespace Main
 
         private void OnRemoveStlClicked(object sender, EventArgs e)
         {
-            var key = PathToRemoveEntry.Text;
-            if (string.IsNullOrWhiteSpace(key))
-                return;
+            // var key = PathToRemoveEntry.Text;
+            // if (string.IsNullOrWhiteSpace(key))
+            //     return;
 
-            evergineApplication.ViewerScene.RemoveModel(key);
+            // evergineApplication.ViewerScene.RemoveModel(key);
         }
 
         private void OnRunProcessingClicked(object sender, EventArgs e)
