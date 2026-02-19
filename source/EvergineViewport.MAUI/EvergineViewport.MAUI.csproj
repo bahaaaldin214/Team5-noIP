@@ -76,6 +76,18 @@
 		<ProjectReference Include="..\EvergineViewport\EvergineViewport.csproj" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Compile Update="Views\UserSettings.xaml.cs">
+	    <DependentUpon>UserSettings.xaml</DependentUpon>
+	  </Compile>
+	</ItemGroup>
+
+	<ItemGroup>
+	  <MauiXaml Update="Views\UserSettings.xaml">
+	    <Generator>MSBuild:Compile</Generator>
+	  </MauiXaml>
+	</ItemGroup>
+
 	<Choose>
 
 		<When Condition="'$(TargetFramework)' == 'net9.0-windows10.0.19041.0'">

@@ -2,143 +2,56 @@
 <ContentPage
     x:Class="Main.MainPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:Views="clr-namespace:EvergineViewport.MAUI.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:evergine="clr-namespace:Main.Evergine">
-    <Grid RowDefinitions="Auto, Auto, *">
-        <VerticalStackLayout Grid.Row="0" Padding="10" Spacing="10">
+    <Grid RowDefinitions="Auto, Auto, *" 
+          ColumnDefinitions="Auto, *, Auto">
 
-            <Label Text="This is Evergine running within MAUI" 
-               FontAttributes="Bold" FontSize="16" />
 
-            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
-
-                <Button Text="Browse STL File" 
-                    Clicked="OnPickStlClicked"
-                    BackgroundColor="#512BD4"
-                    TextColor="White"/>
-
-                <Label x:Name="SelectedPathLabel" 
-                   Text="No file selected"
-                   VerticalOptions="Center"
-                   TextColor="Gray"/>
-
-            </HorizontalStackLayout>
-
-            <HorizontalStackLayout Spacing="10">
-                <Entry x:Name="PathToRemoveEntry" WidthRequest="300" Placeholder="Key/path to remove" />
-                <Button Text="Remove" Clicked="OnRemoveStlClicked" />
-            </HorizontalStackLayout>
-
-        </VerticalStackLayout>
-        
         <!-- adding processing buttons (just for prototyping for right now) -->
-        <HorizontalStackLayout Grid.Row="1"
-                               Padding="10"
-                               Spacing="15"
-                               HorizontalOptions="Center">
-            
-            <!-- Buttons in Matlab GUI:
-            
-            ON LEFT SIDE:
-            Choose Directory
-            Generate Isosurfaces
-            Dropdowns:
-                Right/Left
-                Pre/Post-Op
-            Surfaces Models
-            Generate Regional Subchondral Bone
-            Cart Project
-            Cart Smooth
-            Pelvis Alignment
-            Pelvis Alignment With No Superior
-            Femur Alignment
-            Femur Alignment With No Knee
-            Cut PAO Fragment
-            Run DEA
-            Calculate Overexposures
-            Subdivide Acetabular Cartilage
-            Regional Contact Stresses
-            Brute Force Optimization
-            Run DEA PostOp Model 1 (PAO)
-            Run DEA PostOp Model 2 (OCP + PAO)
-            
-            
-            UPDATING FIGURE (BOTTOM LEFT IN ORIGINAL):
-            Actions On/Off
-            Rotate
-            Pan
-            Zoom
-            Clear Plot Elements
-            Camlight Toggle
-            ISB AP View
-            
-            
-            TURN ON/OFF BODY PARTS TOGGLE:
-            (all originally their own button)
-            Op Pelvis
-            Op Femur
-            Contra Femur
-            Contra Pelvis
-            Op Pelvis SB
-            Op Femur SB
-            Op Femer SB FemNeck Head
-            Reg Pel Sub Bone
-            Femur Cartilage
-            Femur Cartilage Head Only
-            Pelvis Cartilage
-            PAO Fragment
-            
-            
-            STATES/STATUS UPDATES:
-            (originally in bottom right corner?)
-            Generated Isosurfaces
-            Generated Regional Subchondral Bone
-            Initial Carilage Projected
-            Cartilage Smoothed
-            Pelvis Aligned
-            Femur Aligned
-            PAO Fragment Made
-            DEA Run
-            Chronic Exposure
-            Subdivide Cartilage
-            Regional Stresses
-            Optimization
-            
-            
-            REQUIRED INPUTS (basic DEA):
-            AP Spring
-            ML Spring
-            Body Weight
-            Laterality (R/L)
-            OP Cart CT
-            OF Cart CT
-            OP SB CT
-            OF SB CT
-            Femur CT Two Aligned
-            Pelvis CT Two Aligned
-            Working Folder (Path)
-            Case Name
-            Isolated PAO Fragment
-            ?? VW.userdata.neck access (function?)
-            
-            -->
 
-            <Button Text="Run Processing"
-                    Clicked="OnRunProcessingClicked"
-                    BackgroundColor="Green"
-                    TextColor="White" />
 
-            <Button Text="Reset View"
-                    Clicked="OnResetViewClicked"
-                    BackgroundColor="DimGray"
-                    TextColor="White" />
-      
-        </HorizontalStackLayout>
+        <ScrollView Grid.Row="0" 
+                    Grid.Column="0"
+                    Grid.RowSpan="3">
 
-        <Grid Grid.Row="2" Padding="10">
-            <evergine:EvergineView x:Name="evergineView" />
-        </Grid>
+            <VerticalStackLayout Padding="10"
+                                 Spacing="10">
+
+                <!--Left button outside to simplify logic-->
+                <Button Text="Choose Directory"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White" 
+                    HorizontalOptions="Fill"
+                    Clicked="OnPickStlClicked"/>
+                
+                <Views:UserSettings/> <!--Moved all the left side buttons to ./Views/UserSettings.xaml-->
+                
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <ScrollView Grid.Row="0" 
+                    Grid.Column="2"
+                    Grid.RowSpan="3">
+
+            <VerticalStackLayout Padding="10"
+                                 Spacing="10">
+                
+                <!-- for right side buttons/toggles -->
+                
+                
+            </VerticalStackLayout>
+        </ScrollView>
         
+
+        <Grid Grid.Row="0"
+              Grid.Column="1"
+              Grid.RowSpan="3"
+              HorizontalOptions="Fill"
+              VerticalOptions="Fill">
+            <evergine:EvergineView x:Name="evergineView"/>
+        </Grid>
 
     </Grid>
 </ContentPage>
