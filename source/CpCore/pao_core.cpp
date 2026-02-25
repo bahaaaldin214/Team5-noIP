@@ -26,6 +26,7 @@ void Native_UpdateTransform(int meshId, float* matrixArray) {
     }
 }
 
+#ifdef USE_MATLAB
 void Native_RunPipeline_MakePatches(int meshId) {
     auto mesh = DataManager::Instance().GetMesh(meshId);
     if (!mesh) return;
@@ -33,3 +34,4 @@ void Native_RunPipeline_MakePatches(int meshId) {
     // Call the MATLAB Bridge using the file path stored in the mesh node
     MatlabBridge::Instance().MakePatches(mesh->filePath.c_str());
 }
+#endif

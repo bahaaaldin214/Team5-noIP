@@ -3,6 +3,7 @@
 #include "../MlCore/MatlabBridge.h"
 //#include "../MlCore/Run_DEALib.h"
 
+//this only runs if config set to run as .exe, will not run when loaded as a library in C# - but is useful for testing the C++ code and MATLAB bridge independently of the C# UI
 int main () {
 
 	std::cout << "CpCore library loaded successfully." << std::endl;

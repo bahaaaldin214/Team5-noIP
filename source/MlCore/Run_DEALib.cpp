@@ -22,7 +22,7 @@
 // ads\Dependancy\meshFaceNormals.m""C:\Users\nick\Downloads\Dependancy\patchfac
 // efcn.m""C:\Users\nick\Downloads\Dependancy\transformPoint3d.m"
 //
-
+#ifdef USE_MATLAB
 #define EXPORTING_Run_DEALib 1
 #include "Run_DEALib.h"
 
@@ -440,3 +440,4 @@ void MW_CALL_CONV transformPoint3d()
     mclcppMlfFeval(_mcr_inst, "transformPoint3d", 0, 0, 0);
 }
 
+#endif
