@@ -42,14 +42,14 @@ namespace EvergineViewport
         {
             var stl = StlLoader.LoadBinary(stlPath);
 
-            // 2) Build mesh
+
             var mesh = BuildMeshFromStl(stl);
 
-            // 3) Wrap in Model
+
             var assetsService = Application.Current.Container.Resolve<AssetsService>();
             var model = new Model(key, mesh);
 
-            // 4) Instantiate the hierarchy
+
             var root = model.InstantiateModelHierarchy(key, assetsService);
 
             // Register it in the scene
@@ -77,22 +77,6 @@ namespace EvergineViewport
                 material = new Material(standardEffect);
 
   
-
-                // 2. FORCE PIPELINE STATES
-                foreach (var pass in material.GetMaterialPassResources())
-                {
-                    // Force the Z-Buffer to read and write so geometry properly obscures things behind it
-                    pass.DepthStencilState = Evergine.Common.Graphics.DepthStencilStates.Default;
-
-                    // Ensure standard solid blending
-                    pass.BlendState = Evergine.Common.Graphics.BlendStates.Opaque;
-
-                    // NOTE ON MEDICAL STLS:
-                    // STL exports (especially organic shapes like bones) often have inconsistent 
-                    // triangle winding (normals flipped inward). 
-                    // Setting this to 'None' prevents backface culling so holes don't appear.
-                    pass.RasterizerState = Evergine.Common.Graphics.RasterizerStates.None;
-                }
 
                 meshEntity.AddComponent(new MaterialComponent() { Material = material });
             }

@@ -385,6 +385,25 @@ Directory.Build.Override.props
 # Only the "snapshots" directory should be added to Git, not the "snapshots-diff" directory
 snapshots-diff/
 
+# CMake generated folders and files
+/source/build/
+CMakeCache.txt
+CMakeFiles/
+Makefile
+*.cmake
+
+# C++ Compilation Outputs
+/source/bin/
+*.dll
+*.dylib
+*.so
+*.lib
+*.exp
+
+# If you generated a Visual Studio project out of CMake, ignore it
+*.vcxproj
+*.vcxproj.*
+
 #install of dotnet version
 /.dotnet
 .dotnet

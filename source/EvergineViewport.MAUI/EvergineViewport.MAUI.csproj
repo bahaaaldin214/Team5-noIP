@@ -22,13 +22,28 @@
 
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
+		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</TargetPlatformMinVersion>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
 	</PropertyGroup>
 	<PropertyGroup>
 		<MatlabRuntimePath Condition="$([MSBuild]::IsOSPlatform('windows'))">$(MATLAB_RUNTIME_PATH)</MatlabRuntimePath>
-		<!--TODO: replace hard coded paths-->
-		<MatlabRuntimePath Condition="$([MSBuild]::IsOSPlatform('osx'))">/Applications/MATLAB/MATLAB_Runtime/R2023b/runtime/maci64</MatlabRuntimePath>
+		<MatlabRuntimePath Condition="$([MSBuild]::IsOSPlatform('osx'))">$(MATLAB_RUNTIME_PATH_MAC)</MatlabRuntimePath>
 	</PropertyGroup>
+
+	<Target Name="CheckMatlabPath" BeforeTargets="BeforeBuild">
+		<Error Condition="'$(MatlabRuntimePath)' == '' Or !Exists('$(MatlabRuntimePath)')"
+			   Text="[ERROR] MATLAB Runtime not found at '$(MatlabRuntimePath)'. Please ensure the environment variable MATLAB_RUNTIME_PATH (or MATLAB_RUNTIME_PATH_MAC) is set and the directory exists." />
+	</Target>
+
+	<Target Name="BuildCppBridgeWindows" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('windows'))">
+		<Exec Command="call $(SolutionDir)build_win.bat" WorkingDirectory="$(SolutionDir)" />
+	</Target>
+
+	<Target Name="BuildCppBridgeMac" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('osx'))">
+		<Exec Command="sh $(SolutionDir)build_mac.sh" WorkingDirectory="$(SolutionDir)" />
+	</Target>
 	<ItemGroup>
 		<Content Include="$(SolutionDir)RunDEALib\Run_DEALib.dll">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -40,12 +55,26 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
+		<Content Include="$(SolutionDir)bin\Release\MatlabBridge.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</Content>
+		<Content Include="$(SolutionDir)bin\Release\CpCore.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>false</Visible>
+		</Content>
 
 		<Content Include="$(MatlabRuntimePath)/libmclmcrrt*" Condition="$([MSBuild]::IsOSPlatform('osx')) AND '$(MatlabRuntimePath)' != '' AND Exists('$(MatlabRuntimePath)')">
 			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
+		<NativeReference Include="$(SolutionDir)bin\Release\libMatlabBridge.dylib" Condition="$([MSBuild]::IsOSPlatform('osx'))">
+			<Kind>Dynamic</Kind>
+		</NativeReference>
+		<NativeReference Include="$(SolutionDir)bin\Release\libCpCore.dylib" Condition="$([MSBuild]::IsOSPlatform('osx'))">
+			<Kind>Dynamic</Kind>
+		</NativeReference>
 
 		<Content Condition="'$(Platform)' == 'AnyCPU'" Include="$(SolutionDir)x64\$(Configuration)\*.dll">
 			<Link>%(Filename)%(Extension)</Link>
@@ -55,31 +84,15 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- App Icon -->
 		<MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-
-		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
-
-		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" />
 		<MauiImage Update="Resources\Images\dotnet_bot.png" BaseSize="168,208" />
-
-		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\*" />
-
-		<!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
 		<MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.0" />
-		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
-	</ItemGroup>
-
-	<ItemGroup>
-		<ProjectReference Include="..\CpCore\CpCore.vcxproj" />
 		<ProjectReference Include="..\EvergineViewport\EvergineViewport.csproj" />
 	</ItemGroup>
 
@@ -95,13 +108,11 @@
 		</MauiXaml>
 	</ItemGroup>
 	<ItemGroup>
+		<PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="8.0.0" />
+		<PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
 		<PackageReference Include="CommunityToolkit.Maui" Version="12.2.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-		<PackageReference Include="Evergine.HLSLEverywhere" Version="2025.10.21.59" />
-		<PackageReference Include="Evergine.XAudio2" Version="2025.10.21.59" />
-		<PackageReference Include="Evergine.Targets" Version="2025.10.21.59" />
-		<PackageReference Include="Evergine.Targets.Maui" Version="2025.10.21.59" />
-		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59" />
 	</ItemGroup>
 
 	<PropertyGroup>
@@ -123,7 +134,34 @@
 		<PackageReference Include="Evergine.HLSLEverywhere" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets.Maui" Version="2025.10.21.59" />
-		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59" />
+
+		<!-- Windows Specific -->
+		<PackageReference Include="Evergine.DirectX11" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
+		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
+		<PackageReference Include="Evergine.XAudio2" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
+
+		<!-- Mac Specific -->
+		<PackageReference Include="Evergine.Metal" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-maccatalyst'))" />
 	</ItemGroup>
 
+	<!-- Show C++ files neatly organized in a "C++ Source" folder in Solution Explorer -->
+	<ItemGroup>
+		<None Include="$(SolutionDir)MlCore\**\*.cpp">
+			<Link>C++ Source\MlCore\%(RecursiveDir)%(Filename)%(Extension)</Link>
+		</None>
+		<None Include="$(SolutionDir)MlCore\**\*.h">
+			<Link>C++ Source\MlCore\%(RecursiveDir)%(Filename)%(Extension)</Link>
+		</None>
+
+		<None Include="$(SolutionDir)CpCore\**\*.cpp">
+			<Link>C++ Source\CpCore\%(RecursiveDir)%(Filename)%(Extension)</Link>
+		</None>
+		<None Include="$(SolutionDir)CpCore\**\*.h">
+			<Link>C++ Source\CpCore\%(RecursiveDir)%(Filename)%(Extension)</Link>
+		</None>
+
+		<None Include="$(SolutionDir)CMakeLists.txt">
+			<Link>C++ Source\CMakeLists.txt</Link>
+		</None>
+	</ItemGroup>
 </Project>
