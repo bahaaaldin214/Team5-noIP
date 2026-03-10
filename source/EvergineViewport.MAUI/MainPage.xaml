@@ -50,7 +50,7 @@
             <VerticalStackLayout Padding="10" 
                              Spacing="10">
 
-                <Button Text="Choose Directory"
+                <Button Text="Load In Surfaces"
                     BackgroundColor="CornflowerBlue"
                     TextColor="White" 
                     HorizontalOptions="Fill"
@@ -83,52 +83,32 @@
                 </Picker>
 
 
-                <Button Text="Generate Isosurfaces"
+                <Button Text="Cartilage Projection"
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
                     HorizontalOptions="Fill"/>
 
-                <Button Text="Surfaces Models"
+                <Button Text="Pelvis Alignment"
                     BackgroundColor="CornflowerBlue"
                     TextColor="White" 
                     HorizontalOptions="Fill"/>
 
-                <Button Text="Generate Regional Subchondral Bone"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"/>
-
-                <Button Text="Cartilage Project"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"/>
-
-                <Button Text="Cartilage Smooth"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
-                <Button Text="Pelvis Alignment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
-                <Button Text="Pelvis Alignment With No Superior"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
                 <Button Text="Femur Alignment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
-                <Button Text="Femur Alignment With No Superior"
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
-                    HorizontalOptions="Fill" />
+                    HorizontalOptions="Fill"/>
 
                 <Button Text="Cut PAO Fragment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"/>
+
+                <Button Text="Calculate Overexposures"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill" />
+
+                <Button Text="Regional Contact Stresses"
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
                     HorizontalOptions="Fill" />
@@ -138,35 +118,7 @@
                     TextColor="White"
                     HorizontalOptions="Fill" />
 
-                <Button Text="Calculate Overexposures"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
-                <Button Text="Subdivide Acetabular Cartilage"
-                        BackgroundColor="MediumSeaGreen"
-                        TextColor="White"
-                        HorizontalOptions="Fill" />
-
-                <Button Text="Regional Contact Stresses"
-                        BackgroundColor="CornflowerBlue"
-                        TextColor="White"
-                        HorizontalOptions="Fill" />
-
-                <Button Text="Brute Force Optimization"
-                        BackgroundColor="MediumSeaGreen"
-                        TextColor="White"
-                        HorizontalOptions="Fill" />
-
-                <Button Text="Run DEA PostOp Model 1 (PAO)"
-                        BackgroundColor="CornflowerBlue"
-                        TextColor="White"
-                        HorizontalOptions="Fill" />
-
-                <Button Text="Run DEA PostOp Model 2 (OCP + PAO)"
-                        BackgroundColor="MediumSeaGreen"
-                        TextColor="White"
-                        HorizontalOptions="Fill" />
+                
 
 
                 <!-- Buttons in Matlab GUI:
