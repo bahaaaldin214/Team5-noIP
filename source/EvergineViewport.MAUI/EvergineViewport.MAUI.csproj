@@ -77,13 +77,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Compile Update="Views\UserSettings.xaml.cs">
-	    <DependentUpon>UserSettings.xaml</DependentUpon>
+	  <Compile Update="Views\VarInputPopup.xaml.cs">
+	    <DependentUpon>VarInputPopup.xaml</DependentUpon>
 	  </Compile>
 	</ItemGroup>
 
 	<ItemGroup>
-	  <MauiXaml Update="Views\UserSettings.xaml">
+	  <MauiXaml Update="Views\VarInputPopup.xaml">
 	    <Generator>MSBuild:Compile</Generator>
 	  </MauiXaml>
 	</ItemGroup>
