@@ -1,6 +1,7 @@
 using CommunityToolkit.Maui.Views;
 using EvergineViewport;
 using EvergineViewport.MAUI.Models;
+using EvergineViewport.MAUI.Services;
 using EvergineViewport.MAUI.ViewModels;
 using EvergineViewport.MAUI.Views;
 using Main.WinUI;
@@ -13,7 +14,68 @@ namespace Main
     {
         private readonly MyApplication evergineApplication;
 
-        private int keyCounter = 1;
+        // ── Mesh Role Registry ────────────────────────────────────────────
+        //
+        // When the user loads an STL file they are asked to assign it a
+        // MeshRole (e.g. OpPelvis, OpFemur). The role is then used as the
+        // Evergine scene key so we can find the mesh later by name instead
+        // of by a meaningless integer.
+        //
+        // _roleToKey maps  MeshRole → Evergine key string (same as role name)
+        // _roleLabels is the ordered list shown in the action-sheet picker.
+        //
+        private readonly Dictionary<MeshRole, string> _roleToKey = new();
+
+        private static readonly (MeshRole Role, string Label)[] _roleLabels =
+        {
+            (MeshRole.OpPelvis,     "Operative Pelvis"),
+            (MeshRole.OpFemur,      "Operative Femur"),
+            (MeshRole.ContraPelvis, "Contra-lateral Pelvis"),
+            (MeshRole.ContraFemur,  "Contra-lateral Femur"),
+            (MeshRole.OpPelvisCart, "Operative Pelvis Cartilage"),
+            (MeshRole.OpFemurCart,  "Operative Femur Cartilage"),
+            (MeshRole.PaoFragment,  "PAO Fragment"),
+            (MeshRole.Other,        "Other / Unknown"),
+        };
+
+        // ── Per-Step Viewer Visibility Map ────────────────────────────────
+        //
+        // Defines which mesh roles should be VISIBLE in the 3D viewer at
+        // each pipeline step. Index matches pipelineSteps array.
+        //
+        // null  → show ALL loaded meshes (no filtering)
+        // empty → hide ALL meshes
+        // list  → show only the listed roles (others are hidden)
+        //
+        private static readonly MeshRole[]?[] _stepVisibility =
+        {
+            // 0 - Load surfaces:         show everything that's been loaded
+            null,
+            // 1 - Laterality:            both sides so the user can pick L/R
+            new[] { MeshRole.OpPelvis, MeshRole.OpFemur,
+                    MeshRole.ContraPelvis, MeshRole.ContraFemur },
+            // 2 - Pre/Post Op:           same — full picture to aid decision
+            new[] { MeshRole.OpPelvis, MeshRole.OpFemur,
+                    MeshRole.ContraPelvis, MeshRole.ContraFemur },
+            // 3 - Cartilage projection:  bone + cartilage on operative side
+            new[] { MeshRole.OpPelvis, MeshRole.OpFemur,
+                    MeshRole.OpPelvisCart, MeshRole.OpFemurCart },
+            // 4 - Pelvis alignment:      just the pelvis being aligned
+            new[] { MeshRole.OpPelvis },
+            // 5 - Femur alignment:       pelvis as reference + femur
+            new[] { MeshRole.OpPelvis, MeshRole.OpFemur },
+            // 6 - Cut PAO fragment:      pelvis + the fragment being cut
+            new[] { MeshRole.OpPelvis, MeshRole.PaoFragment },
+            // 7 - Run DEA:               full operative side
+            new[] { MeshRole.OpPelvis, MeshRole.OpFemur,
+                    MeshRole.OpPelvisCart, MeshRole.OpFemurCart,
+                    MeshRole.PaoFragment },
+            // 8 - Calculate overexposures: cartilage + fragment
+            new[] { MeshRole.OpPelvisCart, MeshRole.OpFemurCart,
+                    MeshRole.PaoFragment },
+            // 9 - Regional contact stresses: show everything
+            null,
+        };
 
         // ── Pipeline State ───────────────────────────────────────────────
         //
@@ -81,54 +143,156 @@ namespace Main
             // Scene is created, we can reopen "unsaved/autosave" changes here
         }
 
-        // Open STL file
+        // ── STL Loading ───────────────────────────────────────────────────
+        //
+        // Flow when the user clicks "Load Surfaces":
+        //
+        //  1. If no patient exists yet, ask for a patient name so all
+        //     files loaded in this session are grouped together.
+        //  2. Show the file picker (multiple files allowed).
+        //  3. For each selected file, ask the user which anatomical part
+        //     it represents (MeshRole). This is what lets the pipeline
+        //     know which mesh to show at each step.
+        //  4. Register the mesh with PatientManager (data/processing layer)
+        //     AND with HipViewerScene (rendering layer) under the same key.
+        //  5. Refresh the viewer so only the meshes for the current step
+        //     are shown.
+        //
+
         private async void OnPickStlClicked(object sender, EventArgs e)
         {
             try
             {
-                // Define file type
-                var stlFileType = new FilePickerFileType(
-                        new Dictionary<DevicePlatform, IEnumerable<string>>
+                // ── Step 1: ensure there is an active patient ─────────────
+                //
+                // If PatientManager doesn't have an active patient yet we ask
+                // for a name so every STL loaded this session belongs to one
+                // patient record (patient grouping).
+                //
+                if (PatientManager.Instance.ActivePatient == null)
+                {
+                    string patientName = await DisplayPromptAsync(
+                        title:       "New Patient",
+                        message:     "Enter a name or ID for this patient:",
+                        accept:      "OK",
+                        cancel:      "Skip",
+                        placeholder: "e.g. Patient_001");
+
+                    // If the user typed something, create the patient record.
+                    // If they hit Skip, we still continue — meshes just won't
+                    // be associated with a named patient this session.
+                    if (!string.IsNullOrWhiteSpace(patientName))
+                    {
+                        // CreatePatient also calls Native_CreatePatient on the
+                        // C++ side. On Mac that DLL isn't present so it will
+                        // throw — we catch and log so loading can still proceed.
+                        try
                         {
-                    { DevicePlatform.WinUI, new[] { ".stl" } },
-                    { DevicePlatform.macOS, new[] { "stl" } }
-                        });
+                            PatientManager.Instance.CreatePatient(patientName, mrn: "");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[PatientManager] Native call failed (expected on Mac): {ex.Message}");
+                        }
+                    }
+                }
+
+                // ── Step 2: open the file picker ──────────────────────────
+                var stlFileType = new FilePickerFileType(
+                    new Dictionary<DevicePlatform, IEnumerable<string>>
+                    {
+                        { DevicePlatform.WinUI, new[] { ".stl" } },
+                        { DevicePlatform.macOS, new[] { "stl"  } },
+                    });
 
                 var options = new PickOptions
                 {
-                    PickerTitle = "Please select an STL file",
-                    FileTypes = stlFileType,
+                    PickerTitle = "Select one or more STL surface files",
+                    FileTypes   = stlFileType,
                 };
 
-                // Open file picker interface
                 var results = await FilePicker.Default.PickMultipleAsync(options);
+                if (results == null) return;
 
-                if (results != null)
+                // ── Step 3 & 4: assign a role to each file, then load it ──
+                foreach (var result in results)
                 {
-                    foreach (var result in results)
+                    // Build the label list for the action sheet.
+                    // Each entry shows the label; we'll look up the role by index.
+                    string[] labels = _roleLabels.Select(r => r.Label).ToArray();
+
+                    string chosen = await DisplayActionSheet(
+                        title:       $"What is '{result.FileName}'?",
+                        cancel:      "Skip this file",
+                        destruction: null,
+                        buttons:     labels);
+
+                    if (chosen == "Skip this file" || chosen == null)
                     {
-                        string fullPath = result.FullPath;
-                        LoadStlModel(fullPath);
+                        Console.WriteLine($"Skipped: {result.FileName}");
+                        continue;
                     }
+
+                    // Find the MeshRole that matches the chosen label.
+                    var match = _roleLabels.FirstOrDefault(r => r.Label == chosen);
+                    MeshRole role = match.Role; // defaults to MeshRole.Unknown (0) if not found
+
+                    await LoadStlWithRoleAsync(result.FullPath, role);
                 }
+
+                // ── Step 5: refresh viewer for the current step ───────────
+                UpdateViewerVisibility(currentStep);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error picking file: {ex.Message} {e.ToString()}");
+                Console.WriteLine($"Error loading STL: {ex.Message}");
             }
         }
 
-        // Actual passing to Evergine logic
-        private void LoadStlModel(string path)
+        /// <summary>
+        /// Registers a single STL file with both the rendering layer
+        /// (HipViewerScene) and the data layer (PatientManager), using
+        /// the role name as a consistent shared key.
+        ///
+        /// If a mesh with the same role was loaded before it is replaced,
+        /// so re-loading an updated file works naturally.
+        /// </summary>
+        private async Task LoadStlWithRoleAsync(string path, MeshRole role)
         {
+            // Use the role name as the key (e.g. "OpPelvis").
+            // This is much clearer than an arbitrary integer.
+            string key = role.ToString();
+
+            // ── Rendering layer ───────────────────────────────────────────
             try
             {
-                evergineApplication.ViewerScene.AddOrUpdateModel((keyCounter++).ToString(), path);
+                // AddOrUpdateModel replaces any existing mesh with the same key.
+                evergineApplication.ViewerScene.AddOrUpdateModel(key, path);
             }
-            catch (Exception err)
+            catch (Exception ex)
             {
-                Console.WriteLine("No good " + err.Message);
+                Console.WriteLine($"[Evergine] Failed to load '{path}': {ex.Message}");
+                return; // Don't register with PatientManager if rendering failed.
             }
+
+            // ── Role registry ─────────────────────────────────────────────
+            // Track which Evergine key belongs to which role.
+            _roleToKey[role] = key;
+            Console.WriteLine($"Loaded {role} → key '{key}' from {System.IO.Path.GetFileName(path)}");
+
+            // ── Data layer (PatientManager) ───────────────────────────────
+            // Register the mesh so C++ and MATLAB know about it.
+            // This call requires the C++ DLL (Windows only), so wrap in try/catch.
+            try
+            {
+                PatientManager.Instance.ImportMesh(name: key, filePath: path);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PatientManager] ImportMesh failed (expected on Mac): {ex.Message}");
+            }
+
+            await Task.CompletedTask; // kept async in case we add awaitable work later
         }
 
         private void OnRemoveStlClicked(object sender, EventArgs e)
@@ -223,43 +387,85 @@ namespace Main
         }
 
         /// <summary>
-        /// Jump to a specific step index. Hides ALL buttons first,
-        /// then shows only the target step. This is safer than just
-        /// hiding i-1 because it handles edge cases (like skipping
-        /// steps or resetting to the beginning).
+        /// Jump to a specific step index.
+        ///
+        /// Does two things every time it is called:
+        ///   1. Updates the sidebar — hides ALL buttons, then shows only
+        ///      the one for the target step.
+        ///   2. Updates the 3D viewer — shows only the meshes that are
+        ///      relevant to the target step (defined in _stepVisibility).
+        ///
+        /// This is safer than just hiding/showing adjacent steps because
+        /// it handles edge cases like skipping steps or resetting to the
+        /// beginning with a clean slate.
         /// </summary>
         public void AdvanceToStep(int targetStep)
         {
-            // Safety check — don't go past the end
+            // ── Bounds checks ─────────────────────────────────────────────
             if (targetStep >= pipelineSteps.Length)
             {
-                // All steps are done — hide everything
                 for (int i = 0; i < pipelineSteps.Length; i++)
-                {
                     pipelineSteps[i].IsVisible = false;
-                }
 
                 Console.WriteLine("All pipeline steps completed!");
-                // TODO: Show a "Pipeline Complete" message or summary view
+                // TODO: Show a "Pipeline Complete" banner or export prompt
                 return;
             }
 
-            // Safety check — don't go below 0
             if (targetStep < 0) targetStep = 0;
 
-            // Hide ALL buttons first (clean slate)
+            // ── 1. Sidebar buttons ────────────────────────────────────────
             for (int i = 0; i < pipelineSteps.Length; i++)
-            {
                 pipelineSteps[i].IsVisible = false;
-            }
 
-            // Show only the target step's button
             pipelineSteps[targetStep].IsVisible = true;
-
-            // Update the tracker
             currentStep = targetStep;
 
             Console.WriteLine($"Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
+
+            // ── 2. 3D viewer visibility ───────────────────────────────────
+            UpdateViewerVisibility(currentStep);
+        }
+
+        /// <summary>
+        /// Tells the Evergine viewer which meshes to show for the given step.
+        ///
+        /// Looks up the visibility rule in _stepVisibility[step]:
+        ///   • null  → show all loaded meshes (no filtering)
+        ///   • list  → show only the roles in the list; hide everything else
+        ///
+        /// Any role that the user hasn't loaded yet is simply ignored —
+        /// ShowOnlyModels() silently skips keys that don't exist in the scene.
+        /// </summary>
+        private void UpdateViewerVisibility(int step)
+        {
+            // Guard — scene might not be ready on the very first call
+            if (evergineApplication?.ViewerScene == null) return;
+
+            // Guard — step index might be out of range (e.g. after completion)
+            if (step < 0 || step >= _stepVisibility.Length)
+            {
+                evergineApplication.ViewerScene.ShowOnlyModels(null); // show all
+                return;
+            }
+
+            MeshRole[]? rolesForStep = _stepVisibility[step];
+
+            if (rolesForStep == null)
+            {
+                // null means "show everything" — no filtering needed
+                evergineApplication.ViewerScene.ShowOnlyModels(null);
+                return;
+            }
+
+            // Convert the role array into the Evergine key strings that
+            // were registered when each file was loaded.
+            // We only include roles the user has actually loaded so far.
+            IEnumerable<string> keysToShow = rolesForStep
+                .Where(role => _roleToKey.ContainsKey(role))
+                .Select(role => _roleToKey[role]);
+
+            evergineApplication.ViewerScene.ShowOnlyModels(keysToShow);
         }
 
         /// <summary>

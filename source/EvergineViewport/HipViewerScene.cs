@@ -81,6 +81,43 @@ namespace EvergineViewport
             AddOrUpdateModel(key, stlPath);
         }
 
+        /// <summary>
+        /// Show or hide a single loaded model by its key.
+        /// The key is the role name used when the mesh was loaded
+        /// (e.g. "OpPelvis", "OpFemur"). Silently does nothing if
+        /// the key doesn't exist yet.
+        /// </summary>
+        public void SetModelVisible(string key, bool visible)
+        {
+            if (_models.TryGetValue(key, out var entity))
+                entity.IsEnabled = visible;
+        }
+
+        /// <summary>
+        /// Hide every loaded model, then show only the ones whose
+        /// keys are in <paramref name="keysToShow"/>.
+        ///
+        /// Pass null (or an empty collection) to make ALL models visible.
+        ///
+        /// Called by MainPage.AdvanceToStep() each time the pipeline
+        /// moves to a new step, so the 3D viewer always shows exactly
+        /// the meshes relevant to the current step.
+        /// </summary>
+        public void ShowOnlyModels(IEnumerable<string> keysToShow)
+        {
+            // null means "show everything"
+            if (keysToShow == null)
+            {
+                foreach (var kvp in _models)
+                    kvp.Value.IsEnabled = true;
+                return;
+            }
+
+            var showSet = new HashSet<string>(keysToShow);
+            foreach (var kvp in _models)
+                kvp.Value.IsEnabled = showSet.Contains(kvp.Key);
+        }
+
         // ----------------------------------------------------
         // Helpers
         // ----------------------------------------------------
