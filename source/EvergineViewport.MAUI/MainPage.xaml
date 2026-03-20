@@ -5,22 +5,22 @@
     xmlns:Views="clr-namespace:EvergineViewport.MAUI.Views"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:evergine="clr-namespace:Main.Evergine">
-    <Grid RowDefinitions="Auto, Auto, *" 
+    <Grid RowDefinitions="Auto, Auto, *"
           ColumnDefinitions="Auto, *, Auto">
         <!--
         <VerticalStackLayout Grid.Row="0" Grid.Column="0" Padding="10" Spacing="10">
 
-            <Label Text="This is Evergine running within MAUI" 
+            <Label Text="This is Evergine running within MAUI"
                FontAttributes="Bold" FontSize="16" />
 
             <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
 
-                <Button Text="Browse STL File" 
+                <Button Text="Browse STL File"
                     Clicked="OnPickStlClicked"
                     BackgroundColor="#512BD4"
                     TextColor="White"/>
 
-                <Label x:Name="SelectedPathLabel" 
+                <Label x:Name="SelectedPathLabel"
                    Text="No file selected"
                    VerticalOptions="Center"
                    TextColor="Gray"/>
@@ -35,32 +35,38 @@
         </VerticalStackLayout>
 
         <Views:NewContent1>
-            
+
         </Views:NewContent1>
         -->
 
         <!-- adding processing buttons (just for prototyping for right now) -->
 
 
-        <ScrollView Grid.Row="0" 
+        <ScrollView Grid.Row="0"
                     Grid.Column="0"
                     Grid.RowSpan="3">
 
 
-            <VerticalStackLayout Padding="10" 
+            <VerticalStackLayout Padding="10"
                              Spacing="10">
 
-                <Button Text="Load In Surfaces"
+                <!-- x:Name gives each button an ID so ShowHideButtons() can
+                     reference it in the buttonNames array in MainPage.xaml.cs -->
+
+                <Button x:Name="PickStl"
+                    Text="Load In Surfaces"
                     BackgroundColor="CornflowerBlue"
-                    TextColor="White" 
+                    TextColor="White"
                     HorizontalOptions="Fill"
-                    Clicked="OnPickStlClicked"/>
+                    Clicked="OnPickStlClicked"
+                    IsVisible="True" />
 
                 <Picker x:Name="Laterality"
                     Title="Choose Laterality"
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
-                    HorizontalOptions="Fill">
+                    HorizontalOptions="Fill"
+                    IsVisible="False">
                     <Picker.ItemsSource>
                         <x:Array Type="{x:Type x:String}">
                             <x:String>Left</x:String>
@@ -73,7 +79,8 @@
                     Title="Pre/Post Op"
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
-                    HorizontalOptions="Fill">
+                    HorizontalOptions="Fill"
+                    IsVisible="False">
                     <Picker.ItemsSource>
                         <x:Array Type="{x:Type x:String}">
                             <x:String>Pre Op</x:String>
@@ -82,48 +89,59 @@
                     </Picker.ItemsSource>
                 </Picker>
 
-
-                <Button Text="Cartilage Projection"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"/>
-
-                <Button Text="Pelvis Alignment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White" 
-                    HorizontalOptions="Fill"/>
-
-                <Button Text="Femur Alignment"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"/>
-
-                <Button Text="Cut PAO Fragment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"/>
-
-                <Button Text="Calculate Overexposures"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
-                <Button Text="Regional Contact Stresses"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill" />
-
-                <Button Text="Run DEA"
+                <Button x:Name="CartProj"
+                    Text="Cartilage Projection"
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
                     HorizontalOptions="Fill"
-                    Clicked="OnRunDEAClicked" />
+                    IsVisible="False" />
 
-                
+                <Button x:Name="PelvisAlign"
+                    Text="Pelvis Alignment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="FemurAlign"
+                    Text="Femur Alignment"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="CutPao"
+                    Text="Cut PAO Fragment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="CalcOverexpose"
+                    Text="Calculate Overexposures"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="RegionalContact"
+                    Text="Regional Contact Stresses"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="RunDea"
+                    Text="Run DEA"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnRunDEAClicked"
+                    IsVisible="False" />
 
 
                 <!-- Buttons in Matlab GUI:
-            
+
             ON LEFT SIDE:
             Choose Directory
             Generate Isosurfaces
@@ -146,8 +164,8 @@
             Brute Force Optimization
             Run DEA PostOp Model 1 (PAO)
             Run DEA PostOp Model 2 (OCP + PAO)
-            
-            
+
+
             UPDATING FIGURE (BOTTOM LEFT IN ORIGINAL):
             Actions On/Off
             Rotate
@@ -156,8 +174,8 @@
             Clear Plot Elements
             Camlight Toggle
             ISB AP View
-            
-            
+
+
             TURN ON/OFF BODY PARTS TOGGLE:
             (all originally their own button)
             Op Pelvis
@@ -172,8 +190,8 @@
             Femur Cartilage Head Only
             Pelvis Cartilage
             PAO Fragment
-            
-            
+
+
             STATES/STATUS UPDATES:
             (originally in bottom right corner?)
             Generated Isosurfaces
@@ -188,8 +206,8 @@
             Subdivide Cartilage
             Regional Stresses
             Optimization
-            
-            
+
+
             REQUIRED INPUTS (basic DEA):
             AP Spring
             ML Spring
@@ -205,7 +223,7 @@
             Case Name
             Isolated PAO Fragment
             ?? VW.userdata.neck access (function?)
-            
+
             -->
 
                 <!-- Add User Control (XAML)?-->
@@ -213,26 +231,26 @@
 
 
             </VerticalStackLayout>
-             
+
         </ScrollView>
 
-        <ScrollView Grid.Row="0" 
+        <ScrollView Grid.Row="0"
                     Grid.Column="2"
                     Grid.RowSpan="3">
 
             <VerticalStackLayout Padding="10"
                                  Spacing="10">
-                
+
                 <!-- for right side buttons/toggles -->
-                
-                
+
+
             </VerticalStackLayout>
         </ScrollView>
-        
+
 
         <!--
-        <Grid Grid.Row="0" 
-              Grid.Column="1" 
+        <Grid Grid.Row="0"
+              Grid.Column="1"
               Padding="10">
             <evergine:EvergineView x:Name="evergineView" />
         </Grid>

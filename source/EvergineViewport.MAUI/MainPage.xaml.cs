@@ -4,6 +4,7 @@ using EvergineViewport.MAUI.Models;
 using EvergineViewport.MAUI.ViewModels;
 using EvergineViewport.MAUI.Views;
 using Main.WinUI;
+using SharpGen.Runtime;
 using SharpYaml.Tokens;
 
 namespace Main
@@ -14,11 +15,25 @@ namespace Main
 
         private int keyCounter = 1;
 
+        // Array of every button/picker in the sidebar, in the order they
+        // should appear. ShowHideButtons(i) uses this to reveal step i
+        // and hide step i-1, walking the user through the pipeline.
+        private View[] buttonNames;
+
         private readonly MainViewModel _viewModel;
 
         public MainPage(MainViewModel viewModel)
         {
             InitializeComponent();
+
+            // These are the names of each button/picker (dropdown) in the
+            // XAML file — used for cycling through the pipeline steps.
+            buttonNames = new View[]
+            {
+                PickStl, Laterality, PrePostOp, PelvisAlign, FemurAlign, CutPao, CalcOverexpose,
+                RegionalContact, RunDea
+            };
+
             this.evergineApplication = new MyApplication();
             this.evergineView.Application = this.evergineApplication;
 
@@ -31,7 +46,6 @@ namespace Main
         private void OnSceneReady(object? sender, EventArgs e)
         {
             // Scene is created, we can reopen "unsaved/autosave" changes here
-            
         }
 
         // Open STL file
@@ -60,22 +74,13 @@ namespace Main
                 {
                     foreach (var result in results)
                     {
-                        // Grab path
                         string fullPath = result.FullPath;
-
-                        // Update the UI so the user sees what they picked
-                        // SelectedPathLabel.Text = result.FileName;
-                        // SelectedPathLabel.TextColor = Colors.White;
-                       
-
-                        // Actually load the model
                         LoadStlModel(fullPath);
                     }
                 }
             }
             catch (Exception ex)
             {
-                // Error handling
                 Console.WriteLine($"Error picking file: {ex.Message} {e.ToString()}");
             }
         }
@@ -86,7 +91,6 @@ namespace Main
             try
             {
                 evergineApplication.ViewerScene.AddOrUpdateModel((keyCounter++).ToString(), path);
-
             }
             catch (Exception err)
             {
@@ -96,32 +100,22 @@ namespace Main
 
         private void OnRemoveStlClicked(object sender, EventArgs e)
         {
-            // var key = PathToRemoveEntry.Text;
-            // if (string.IsNullOrWhiteSpace(key))
-            //     return;
-
             // evergineApplication.ViewerScene.RemoveModel(key);
         }
 
         private void OnRunProcessingClicked(object sender, EventArgs e)
         {
-            // Stand-in right now for future code, here for prototype
             Console.WriteLine("Run Processing Button Clicked");
         }
 
         private void OnResetViewClicked(object sender, EventArgs e)
         {
-            // Stand-in right now for future code, here for prototype
             Console.WriteLine("Reset View Clicked");
         }
 
         // ── Run DEA Button ───────────────────────────────────────────────
         // Shows the VarInputPopup, waits for the user to fill in body weight
         // (and optionally advanced settings), then starts the DEA run.
-        //
-        // "async void" is the correct signature for a MAUI button handler —
-        // it lets us use "await" to pause here while the popup is open,
-        // without freezing the UI.
         private async void OnRunDEAClicked(object sender, EventArgs e)
         {
             // 1. Create the popup. This doesn't show it yet — just builds it.
@@ -129,15 +123,13 @@ namespace Main
 
             // 2. Show the popup and wait.
             //    Execution pauses here until the user clicks Submit or Cancel.
-            //    ShowPopupAsync comes from CommunityToolkit.Maui.
             var result = await this.ShowPopupAsync(popup);
 
             // 3. If the user clicked Cancel, result is null — do nothing.
             if (result is not DEAInputModel inputs)
                 return;
 
-            // 4. We have the user's inputs. For now, print them so you can
-            //    verify the popup is working before the C++ side is wired up.
+            // 4. Print inputs to confirm the popup is working correctly.
             Console.WriteLine($"DEA inputs received:");
             Console.WriteLine($"  Body Weight : {inputs.BodyWeight} kg");
             Console.WriteLine($"  AP Spring   : {inputs.APSpring} N/mm");
@@ -148,6 +140,31 @@ namespace Main
 
             // TODO: replace the Console.WriteLines above with the real call:
             // await PatientManager.Instance.RunDEA(inputs);
+        }
+
+        // ── Show/Hide Buttons (Alex's step-through pipeline logic) ───────
+        // The buttons are hidden by default (IsVisible="False" in XAML).
+        // Call ShowHideButtons(i) after each step completes to advance
+        // the sidebar to the next step.
+        //
+        //   i = 0 → show PickStl (first step, nothing to hide)
+        //   i = 1 → hide PickStl, show Laterality
+        //   i = 2 → hide Laterality, show PrePostOp
+        //   ... and so on through the pipeline
+        //
+        private void ShowHideButtons(int i)
+        {
+            // Hide the previous step's button (if there is one)
+            if (i > 0 && i <= buttonNames.Length)
+            {
+                buttonNames[i - 1].IsVisible = false;
+            }
+
+            // Show the current step's button
+            if (i >= 0 && i < buttonNames.Length)
+            {
+                buttonNames[i].IsVisible = true;
+            }
         }
     }
 }

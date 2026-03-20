@@ -3,15 +3,17 @@ using EvergineViewport.MAUI.Models;          // DEAInputModel
 
 namespace EvergineViewport.MAUI.Views;
 
-public partial class VarInputPopup : Popup 
+public partial class VarInputPopup : Popup
 {
 	public VarInputPopup()
 	{
 		InitializeComponent();
 
+		// Pre-select "Bergmann" so the picker always has a value
+		// even if the user never touches it.
 		GaitParamsPicker.SelectedIndex = 0;
 	}
-	
+
 	// ── Toggle Handler ──────────────────────────────────────────
 	// Called automatically whenever the Advanced Settings switch
 	// is flipped on or off.
@@ -59,8 +61,6 @@ public partial class VarInputPopup : Popup
 		// ── Step 2: Read advanced fields with fallback defaults ───
 		// ParseOrDefault() checks if the field is blank.
 		// If blank → use the default. If filled in → use that value.
-		// This means a user who never opens advanced settings gets the
-		// same result as one who opened it and left everything blank.
 		var inputs = new DEAInputModel
 		{
 			BodyWeight = bodyWeight,
@@ -83,12 +83,6 @@ public partial class VarInputPopup : Popup
 	// ── Helper: ParseOrDefault ───────────────────────────────────
 	// If the text is empty or not a valid number → return defaultValue.
 	// Otherwise → return the parsed number.
-	//
-	// Example:
-	//   ParseOrDefault("",       5000.0) → 5000.0  (blank → default)
-	//   ParseOrDefault("3000",   5000.0) → 3000.0  (valid → use it)
-	//   ParseOrDefault("hello",  5000.0) → 5000.0  (invalid → default)
-	//
 	private double ParseOrDefault(string text, double defaultValue)
 	{
 		if (string.IsNullOrWhiteSpace(text))
