@@ -15,10 +15,30 @@ namespace Main
 
         private int keyCounter = 1;
 
-        // Array of every button/picker in the sidebar, in the order they
-        // should appear. ShowHideButtons(i) uses this to reveal step i
-        // and hide step i-1, walking the user through the pipeline.
-        private View[] buttonNames;
+        // ── Pipeline State ───────────────────────────────────────────────
+        //
+        // The pipeline is a sequence of steps the user walks through in
+        // order. Each step corresponds to one button in the sidebar.
+        // Only the CURRENT step's button is visible at any time.
+        //
+        // pipelineSteps[i] is the View (button or picker) for step i.
+        // currentStep tracks which step the user is currently on (0-indexed).
+        //
+        // Step index | Button          | What it does
+        // ----------|-----------------|------------------------------------
+        //     0     | PickStl         | Load patient surfaces
+        //     1     | Laterality      | Choose Left/Right hip
+        //     2     | PrePostOp       | Choose Pre-Op or Post-Op
+        //     3     | CartProj        | Run cartilage projection
+        //     4     | PelvisAlign     | Align pelvis coordinate system
+        //     5     | FemurAlign      | Align femur coordinate system
+        //     6     | CutPao          | Cut PAO fragment
+        //     7     | RunDea          | Run DEA (shows popup for weight)
+        //     8     | CalcOverexpose  | Calculate overexposures
+        //     9     | RegionalContact | Regional contact stresses
+        //
+        private View[] pipelineSteps;
+        private int currentStep = 0;
 
         private readonly MainViewModel _viewModel;
 
@@ -26,13 +46,26 @@ namespace Main
         {
             InitializeComponent();
 
-            // These are the names of each button/picker (dropdown) in the
-            // XAML file — used for cycling through the pipeline steps.
-            buttonNames = new View[]
+            // The ordered list of pipeline steps.
+            // INDEX MATTERS — this is the order the user walks through.
+            // If need to add/remove/reorder steps, change this array
+            // and update the step index table in the comment above.
+            pipelineSteps = new View[]
             {
-                PickStl, Laterality, PrePostOp, PelvisAlign, FemurAlign, CutPao, CalcOverexpose,
-                RegionalContact, RunDea
+                PickStl,           // 0 - Load surfaces
+                Laterality,        // 1 - Choose laterality
+                PrePostOp,         // 2 - Choose pre/post op
+                CartProj,          // 3 - Cartilage projection
+                PelvisAlign,       // 4 - Pelvis alignment
+                FemurAlign,        // 5 - Femur alignment
+                CutPao,            // 6 - Cut PAO fragment
+                RunDea,            // 7 - Run DEA
+                CalcOverexpose,    // 8 - Calculate overexposures
+                RegionalContact    // 9 - Regional contact stresses
             };
+
+            // Start at step 0 — only PickStl is visible (set in XAML).
+            currentStep = 0;
 
             this.evergineApplication = new MyApplication();
             this.evergineView.Application = this.evergineApplication;
@@ -142,29 +175,100 @@ namespace Main
             // await PatientManager.Instance.RunDEA(inputs);
         }
 
-        // ── Show/Hide Buttons (Alex's step-through pipeline logic) ───────
-        // The buttons are hidden by default (IsVisible="False" in XAML).
-        // Call ShowHideButtons(i) after each step completes to advance
-        // the sidebar to the next step.
+        // ══════════════════════════════════════════════════════════════
+        //  PIPELINE STEP-THROUGH LOGIC
+        // ══════════════════════════════════════════════════════════════
         //
-        //   i = 0 → show PickStl (first step, nothing to hide)
-        //   i = 1 → hide PickStl, show Laterality
-        //   i = 2 → hide Laterality, show PrePostOp
-        //   ... and so on through the pipeline
+        //  How it works:
         //
-        private void ShowHideButtons(int i)
+        //  The sidebar only shows ONE button at a time — the current step.
+        //  When a step completes successfully, call OnStepCompleted(true).
+        //  This hides the current button and shows the next one.
+        //
+        //  If a step fails, call OnStepCompleted(false). Nothing changes —
+        //  the same button stays visible so the user can retry.
+        //
+        //  The MATLAB bridge (once wired by another teammate) should call
+        //  OnStepCompleted() when each processing function finishes.
+        //
+        //  Example flow:
+        //    App starts → step 0 (PickStl) is visible
+        //    User loads surfaces → OnStepCompleted(true)
+        //    Step 1 (Laterality picker) appears
+        //    User picks Left → OnStepCompleted(true)
+        //    Step 2 (PrePostOp picker) appears
+        //    ... and so on until all steps are done.
+        //
+
+        /// <summary>
+        /// Call this when the current pipeline step finishes.
+        /// Pass true if the step succeeded, false if it failed.
+        /// On success, advances to the next step.
+        /// On failure, stays on the current step so the user can retry.
+        /// </summary>
+        public void OnStepCompleted(bool success) // ------> Bahaa, this is the main function you'll call from the MATLAB bridge after each step finishes. Just pass true/false based on success, and it will handle showing/hiding the correct buttons for the next step.
         {
-            // Hide the previous step's button (if there is one)
-            if (i > 0 && i <= buttonNames.Length)
+            if (!success)
             {
-                buttonNames[i - 1].IsVisible = false;
+                // Step failed — don't advance. The current button stays
+                // visible so the user can try again.
+                Console.WriteLine($"Step {currentStep} failed. Staying on current step.");
+                return;
             }
 
-            // Show the current step's button
-            if (i >= 0 && i < buttonNames.Length)
+            Console.WriteLine($"Step {currentStep} completed successfully.");
+
+            // Walk through the pipeline: hide current, show next
+            AdvanceToStep(currentStep + 1);
+        }
+
+        /// <summary>
+        /// Jump to a specific step index. Hides ALL buttons first,
+        /// then shows only the target step. This is safer than just
+        /// hiding i-1 because it handles edge cases (like skipping
+        /// steps or resetting to the beginning).
+        /// </summary>
+        public void AdvanceToStep(int targetStep)
+        {
+            // Safety check — don't go past the end
+            if (targetStep >= pipelineSteps.Length)
             {
-                buttonNames[i].IsVisible = true;
+                // All steps are done — hide everything
+                for (int i = 0; i < pipelineSteps.Length; i++)
+                {
+                    pipelineSteps[i].IsVisible = false;
+                }
+
+                Console.WriteLine("All pipeline steps completed!");
+                // TODO: Show a "Pipeline Complete" message or summary view
+                return;
             }
+
+            // Safety check — don't go below 0
+            if (targetStep < 0) targetStep = 0;
+
+            // Hide ALL buttons first (clean slate)
+            for (int i = 0; i < pipelineSteps.Length; i++)
+            {
+                pipelineSteps[i].IsVisible = false;
+            }
+
+            // Show only the target step's button
+            pipelineSteps[targetStep].IsVisible = true;
+
+            // Update the tracker
+            currentStep = targetStep;
+
+            Console.WriteLine($"Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
+        }
+
+        /// <summary>
+        /// Reset the pipeline back to step 0 (Load Surfaces).
+        /// Useful for starting a new patient or retrying from scratch.
+        /// </summary>
+        public void ResetPipeline()
+        {
+            AdvanceToStep(0);
         }
     }
 }
