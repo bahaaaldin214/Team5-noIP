@@ -265,25 +265,27 @@ namespace Main
         private async Task LoadStlWithRoleAsync(string path, MeshRole role)
         {
             // Use the role name as the key (e.g. "OpPelvis").
-            // This is much clearer than an arbitrary integer.
             string key = role.ToString();
 
+            // ── Role registry ─────────────────────────────────────────────
+            // Register the role FIRST, before anything that could throw.
+            // This is what OnPickStlClicked checks to decide whether to
+            // advance the pipeline — it must be set regardless of whether
+            // Evergine succeeds.
+            _roleToKey[role] = key;
+            Console.WriteLine($"Registered {role} → key '{key}' from {System.IO.Path.GetFileName(path)}");
+
             // ── Rendering layer ───────────────────────────────────────────
+            // Evergine rendering is best-effort — if it fails the pipeline
+            // still advances. The 3D viewer just won't show that mesh.
             try
             {
-                // AddOrUpdateModel replaces any existing mesh with the same key.
                 evergineApplication.ViewerScene.AddOrUpdateModel(key, path);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Evergine] Failed to load '{path}': {ex.Message}");
-                return; // Don't register with PatientManager if rendering failed.
+                Console.WriteLine($"[Evergine] Failed to render '{path}': {ex.Message}");
             }
-
-            // ── Role registry ─────────────────────────────────────────────
-            // Track which Evergine key belongs to which role.
-            _roleToKey[role] = key;
-            Console.WriteLine($"Loaded {role} → key '{key}' from {System.IO.Path.GetFileName(path)}");
 
             // ── Data layer (PatientManager) ───────────────────────────────
             // Register the mesh so C++ and MATLAB know about it.
@@ -422,17 +424,32 @@ namespace Main
 
             if (targetStep < 0) targetStep = 0;
 
-            // ── 1. Sidebar buttons ────────────────────────────────────────
-            for (int i = 0; i < pipelineSteps.Length; i++)
-                pipelineSteps[i].IsVisible = false;
-
-            pipelineSteps[targetStep].IsVisible = true;
             currentStep = targetStep;
+
+            // ── 1. Sidebar buttons ────────────────────────────────────────
+            // Wrapped in BeginInvokeOnMainThread so this is safe to call
+            // from any thread — including Bahaa's MATLAB bridge callbacks.
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                for (int i = 0; i < pipelineSteps.Length; i++)
+                    pipelineSteps[i].IsVisible = false;
+
+                pipelineSteps[targetStep].IsVisible = true;
+            });
 
             Console.WriteLine($"Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
 
             // ── 2. 3D viewer visibility ───────────────────────────────────
-            UpdateViewerVisibility(currentStep);
+            // Isolated in its own try-catch so a rendering error can never
+            // prevent the sidebar button from appearing.
+            try
+            {
+                UpdateViewerVisibility(currentStep);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Viewer] Visibility update failed at step {currentStep}: {ex.Message}");
+            }
         }
 
         /// <summary>
