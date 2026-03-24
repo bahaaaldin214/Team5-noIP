@@ -322,10 +322,13 @@ namespace Main
 
             // 2. Show the popup and wait.
             //    Execution pauses here until the user clicks Submit or Cancel.
-            var result = await this.ShowPopupAsync(popup);
+            //    In CommunityToolkit.Maui v12, ShowPopupAsync no longer returns
+            //    the result directly — we read it from popup.InputResult instead.
+            await this.ShowPopupAsync(popup);
 
-            // 3. If the user clicked Cancel, result is null — do nothing.
-            if (result is not DEAInputModel inputs)
+            // 3. If the user clicked Cancel, InputResult is null — do nothing.
+            var inputs = popup.InputResult;
+            if (inputs == null)
                 return;
 
             // 4. Print inputs to confirm the popup is working correctly.

@@ -5,6 +5,15 @@ namespace EvergineViewport.MAUI.Views;
 
 public partial class VarInputPopup : Popup
 {
+	// ── Result Property ──────────────────────────────────────────
+	// In CommunityToolkit.Maui v12, CloseAsync() no longer accepts
+	// a result argument. Instead we store the result here so the
+	// caller can read it after ShowPopupAsync() returns.
+	//
+	// null  = user cancelled (or popup was dismissed)
+	// value = user submitted valid inputs
+	public DEAInputModel? InputResult { get; private set; }
+
 	public VarInputPopup()
 	{
 		InitializeComponent();
@@ -29,17 +38,18 @@ public partial class VarInputPopup : Popup
 	// ── Cancel Button ───────────────────────────────────────────
 	// User changed their mind. Return null so the caller knows
 	// not to start the DEA run.
-	private void OnCancelClicked(object sender, EventArgs e)
+	private async void OnCancelClicked(object sender, EventArgs e)
 	{
-		Close(null);  // null = "user cancelled"
+		InputResult = null;  // null = "user cancelled"
+		await CloseAsync();
 	}
 
 	// ── Submit Button ────────────────────────────────────────────
 	// 1. Validate the required Body Weight field.
 	// 2. Read all other fields, falling back to defaults if blank.
 	// 3. Pack everything into a DEAInputModel.
-	// 4. Return it to the caller via Close().
-	private void OnSubmitClicked(object sender, EventArgs e)
+	// 4. Return it to the caller via CloseAsync().
+	private async void OnSubmitClicked(object sender, EventArgs e)
 	{
 		// ── Step 1: Validate Body Weight ─────────────────────────
 		// TryParse returns false if the text is blank or not a number.
@@ -75,9 +85,12 @@ public partial class VarInputPopup : Popup
 			GaitParams = GaitParamsPicker.SelectedItem?.ToString() ?? "Bergmann"
 		};
 
-		// ── Step 3: Return the filled-in model to the caller ─────
-		// Whoever called ShowPopupAsync() will receive this object.
-		Close(inputs);
+		// ── Step 3: Store result and close ───────────────────────
+		// CloseAsync() in v12 takes no result argument, so we store
+		// the result in InputResult for the caller to read after
+		// ShowPopupAsync() returns.
+		InputResult = inputs;
+		await CloseAsync();
 	}
 
 	// ── Helper: ParseOrDefault ───────────────────────────────────
