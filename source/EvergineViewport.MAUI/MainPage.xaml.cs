@@ -34,9 +34,10 @@ namespace Main
         // pickers. Eventually passed to PatientManager / C++ backend so
         // the MATLAB pipeline knows which side and which visit to process.
         //
-        // null = not yet selected
-        public string SelectedLaterality { get; private set; } = null;
-        public string SelectedPrePostOp  { get; private set; } = null;
+        // false = Right (default),  true = Left
+        public bool IsLeftSide { get; private set; } = false;
+        // false = Pre-Op (default), true = Post-Op
+        public bool IsPostOp   { get; private set; } = false;
 
         private static readonly (MeshRole Role, string Label)[] _roleLabels =
         {
@@ -312,33 +313,34 @@ namespace Main
             await Task.CompletedTask; // kept async in case we add awaitable work later
         }
 
-        // ── Laterality Picker ────────────────────────────────────────────
-        // Called when the user selects Left or Right.
-        // Stores the value and advances to step 2 (Pre/Post Op).
-        private void OnLateralityChanged(object sender, EventArgs e)
+        // ── Laterality Toggle ────────────────────────────────────────────
+        // Updates IsLeftSide whenever the switch moves.
+        // Does NOT advance the pipeline — that happens on Confirm.
+        private void OnLateralityToggled(object sender, ToggledEventArgs e)
         {
-            string selected = Laterality.SelectedItem as string;
-            if (string.IsNullOrEmpty(selected)) return; // ignore default/empty
+            IsLeftSide = e.Value; // false = Right, true = Left
+        }
 
-            SelectedLaterality = selected;
-            Console.WriteLine($"Laterality set to: {SelectedLaterality}");
-
-            // TODO: PatientManager.Instance.SetLaterality(SelectedLaterality);
+        // Confirm button — user is happy with the current switch value.
+        private void OnLateralityConfirmed(object sender, EventArgs e)
+        {
+            Console.WriteLine($"Laterality confirmed: {(IsLeftSide ? "Left" : "Right")}");
+            // TODO: PatientManager.Instance.SetLaterality(IsLeftSide);
             OnStepCompleted(true);
         }
 
-        // ── Pre/Post Op Picker ───────────────────────────────────────────
-        // Called when the user selects Pre Op or Post Op.
-        // Stores the value and advances to step 3 (Cartilage Projection).
-        private void OnPrePostOpChanged(object sender, EventArgs e)
+        // ── Pre/Post Op Toggle ───────────────────────────────────────────
+        // Updates IsPostOp whenever the switch moves.
+        private void OnPrePostOpToggled(object sender, ToggledEventArgs e)
         {
-            string selected = PrePostOp.SelectedItem as string;
-            if (string.IsNullOrEmpty(selected)) return;
+            IsPostOp = e.Value; // false = Pre-Op, true = Post-Op
+        }
 
-            SelectedPrePostOp = selected;
-            Console.WriteLine($"Pre/Post Op set to: {SelectedPrePostOp}");
-
-            // TODO: PatientManager.Instance.SetPrePostOp(SelectedPrePostOp);
+        // Confirm button — user is happy with the current switch value.
+        private void OnPrePostOpConfirmed(object sender, EventArgs e)
+        {
+            Console.WriteLine($"Visit type confirmed: {(IsPostOp ? "Post-Op" : "Pre-Op")}");
+            // TODO: PatientManager.Instance.SetPrePostOp(IsPostOp);
             OnStepCompleted(true);
         }
 

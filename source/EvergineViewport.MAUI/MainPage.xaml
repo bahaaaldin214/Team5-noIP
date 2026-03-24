@@ -61,35 +61,52 @@
                     Clicked="OnPickStlClicked"
                     IsVisible="True" />
 
-                <Picker x:Name="Laterality"
-                    Title="Choose Laterality"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    IsVisible="False"
-                    SelectedIndexChanged="OnLateralityChanged">
-                    <Picker.ItemsSource>
-                        <x:Array Type="{x:Type x:String}">
-                            <x:String>Left</x:String>
-                            <x:String>Right</x:String>
-                        </x:Array>
-                    </Picker.ItemsSource>
-                </Picker>
+                <!-- Laterality — wrapping layout keeps x:Name="Laterality" so
+                     the pipelineSteps array reference doesn't need to change -->
+                <VerticalStackLayout x:Name="Laterality"
+                                     IsVisible="False"
+                                     Spacing="6"
+                                     Padding="4">
+                    <Label Text="Hip Side"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+                    <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                        <Label Text="Right" VerticalOptions="Center" />
+                        <!-- IsToggled=False → default is Right (false = Right, true = Left) -->
+                        <Switch x:Name="LateralitySwitch"
+                                IsToggled="False"
+                                Toggled="OnLateralityToggled" />
+                        <Label Text="Left" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Button Text="Confirm Side"
+                            BackgroundColor="MediumSeaGreen"
+                            TextColor="White"
+                            HorizontalOptions="Fill"
+                            Clicked="OnLateralityConfirmed" />
+                </VerticalStackLayout>
 
-                <Picker x:Name="PrePostOp"
-                    Title="Pre/Post Op"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    IsVisible="False"
-                    SelectedIndexChanged="OnPrePostOpChanged">
-                    <Picker.ItemsSource>
-                        <x:Array Type="{x:Type x:String}">
-                            <x:String>Pre Op</x:String>
-                            <x:String>Post Op</x:String>
-                        </x:Array>
-                    </Picker.ItemsSource>
-                </Picker>
+                <!-- Pre/Post Op — same pattern -->
+                <VerticalStackLayout x:Name="PrePostOp"
+                                     IsVisible="False"
+                                     Spacing="6"
+                                     Padding="4">
+                    <Label Text="Visit Type"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+                    <HorizontalStackLayout HorizontalOptions="Center" Spacing="10">
+                        <Label Text="Pre-Op" VerticalOptions="Center" />
+                        <!-- IsToggled=False → default is Pre-Op (false = Pre-Op, true = Post-Op) -->
+                        <Switch x:Name="PrePostOpSwitch"
+                                IsToggled="False"
+                                Toggled="OnPrePostOpToggled" />
+                        <Label Text="Post-Op" VerticalOptions="Center" />
+                    </HorizontalStackLayout>
+                    <Button Text="Confirm Visit"
+                            BackgroundColor="CornflowerBlue"
+                            TextColor="White"
+                            HorizontalOptions="Fill"
+                            Clicked="OnPrePostOpConfirmed" />
+                </VerticalStackLayout>
 
                 <Button x:Name="CartProj"
                     Text="Cartilage Projection"
