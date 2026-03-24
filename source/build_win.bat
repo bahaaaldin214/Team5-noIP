@@ -1,36 +1,53 @@
 @echo off
-setlocal enabledelayedexpansion
+setlocal
 
-set BASE_DIR=C:\Program Files\MATLAB\MATLAB Runtime
+echo [INFO] Detecting architecture...
+echo [INFO] Architecture detected: %PROCESSOR_ARCHITECTURE%
 
-if not exist "%BASE_DIR%" (
-    echo [ERROR] MATLAB Runtime not found at %BASE_DIR%.
+:: Check architecture to disable MATLAB on ARM64
+if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
+    echo [WARNING] ARM64 detected. MATLAB Runtime is not supported on this architecture.
+    set MATLAB_FLAG=-DUSE_MATLAB=OFF
+) else (
+    :: If running on an x64 machine, leave MATLAB enabled (or set to ON)
+    set MATLAB_FLAG=-DUSE_MATLAB=ON
+)
+
+echo [INFO] Checking for MSVC compiler environment...
+where cl >nul 2>nul
+:: If cl.exe is already in PATH, jump straight to configuring
+if %errorlevel% equ 0 goto :ConfigureCMake
+
+echo [INFO] Initializing Visual Studio 2026 ARM64 environment...
+call "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" arm64
+
+:: Using 'errorlevel 1' instead of %errorlevel% avoids delayed expansion bugs
+if errorlevel 1 (
+    echo [ERROR] Could not find or load vcvarsall.bat. Please verify your VS 2026 installation path.
     exit /b 1
 )
 
-set MATLAB_VER_DIR=
-for /f "delims=" %%D in ('dir /b /ad /o-n "%BASE_DIR%" 2^>nul') do (
-    set MATLAB_VER_DIR=%BASE_DIR%\%%D
-    goto :found_win
+:ConfigureCMake
+echo [INFO] Configuring CMake...
+
+:: Completely purge the build directory to avoid GCC vs MSVC cache conflicts
+if exist build (
+    echo [INFO] Purging old build directory...
+    rmdir /s /q build
 )
 
-echo [ERROR] No MATLAB Runtime version folders found in %BASE_DIR%.
-exit /b 1
-
-:found_win
-set MATLAB_INC=%MATLAB_VER_DIR%\extern\include
-set MATLAB_LIB_DIR=%MATLAB_VER_DIR%\extern\lib\win64\microsoft
-
-if not exist "%MATLAB_INC%\mclmcrrt.h" (
-    echo [ERROR] mclmcrrt.h not found in %MATLAB_INC%.
+:: Run CMake with explicit MSVC compilers and the MATLAB toggle
+cmake -G Ninja -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl %MATLAB_FLAG% -S . -B build
+if errorlevel 1 (
+    echo [ERROR] CMake configuration failed.
     exit /b 1
 )
 
-if not exist build mkdir build
-cd build
+echo [INFO] Building project...
+cmake --build build --config Release
+if errorlevel 1 (
+    echo [ERROR] Build failed.
+    exit /b 1
+)
 
-cmake .. -DMATLAB_INC="%MATLAB_INC%" -DMATLAB_LIB_DIR="%MATLAB_LIB_DIR%"
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-cmake --build . --config Release
-if %errorlevel% neq 0 exit /b %errorlevel%
+echo [SUCCESS] Build completed.

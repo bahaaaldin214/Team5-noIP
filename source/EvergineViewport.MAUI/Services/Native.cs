@@ -7,6 +7,16 @@ namespace EvergineViewport.MAUI.Services
     public static class Native
     {
         private const string DllName = "CpCore";
+        private const string BridgeDll = "MatlabBridge";
+
+        static Native()
+        {
+            if (OperatingSystem.IsWindows())
+            {
+
+                NativeLibrary.Load(BridgeDll);
+            }
+        }
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Native_CreatePatient(string name, string mrn);

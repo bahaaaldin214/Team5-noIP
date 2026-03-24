@@ -22,19 +22,18 @@
 // ads\Dependancy\meshFaceNormals.m""C:\Users\nick\Downloads\Dependancy\patchfac
 // efcn.m""C:\Users\nick\Downloads\Dependancy\transformPoint3d.m"
 //
-
-#ifdef USE_MATLAB
-#include "stdafx.h"
 #ifndef Run_DEALib_h
 #define Run_DEALib_h 1
 
-#if defined(__cplusplus) && !defined(mclmcrrt_h) && defined(__linux__)
-#  pragma implementation "mclmcrrt.h"
-#endif
-#ifdef __cplusplus
-extern "C" { // sbcheck:ok:extern_c
-#endif
+#include "stdafx.h"
 
+// The MCR headers need to be included here for mwArray to be defined
+#include "mclmcrrt.h"
+#include "mclcppclass.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 /* GENERAL LIBRARY FUNCTIONS -- START */
 
 extern LIB_Run_DEALib_C_API 
@@ -231,7 +230,6 @@ extern LIB_Run_DEALib_CPP_API void MW_CALL_CONV transformPoint3d(const mwArray& 
 extern LIB_Run_DEALib_CPP_API void MW_CALL_CONV transformPoint3d();
 
 /* C++ INTERFACE -- WRAPPERS FOR USER-DEFINED MATLAB FUNCTIONS -- END */
-#endif
+#endif // __cplusplus
 
-#endif
-#endif
+#endif // Run_DEALib_h

@@ -18,11 +18,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-#ifdef USE_MATLAB
-#include "mclmcrrt.h"
-#include "mclcppclass.h"
-#endif
-
 
 #if defined(_WIN32)
 #include <windows.h>

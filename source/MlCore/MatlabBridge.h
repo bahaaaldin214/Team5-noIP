@@ -1,6 +1,9 @@
 #pragma once
 #include "stdafx.h"
 
+#ifdef USE_MATLAB
+#include "Run_DEALib.h" 
+#endif
 
 class LIB_Run_DEALib_C_API MatlabBridge {
 private:

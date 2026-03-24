@@ -33,17 +33,9 @@
 	</PropertyGroup>
 
 	<Target Name="CheckMatlabPath" BeforeTargets="BeforeBuild">
-		<Error Condition="'$(MatlabRuntimePath)' == '' Or !Exists('$(MatlabRuntimePath)')"
-			   Text="[ERROR] MATLAB Runtime not found at '$(MatlabRuntimePath)'. Please ensure the environment variable MATLAB_RUNTIME_PATH (or MATLAB_RUNTIME_PATH_MAC) is set and the directory exists." />
+    <Warning Condition="'$(MatlabRuntimePath)' == '' Or !Exists('$(MatlabRuntimePath)')" Text="[Warning] MATLAB Runtime not found at '$(MatlabRuntimePath)'. Please ensure the environment variable MATLAB_RUNTIME_PATH (or MATLAB_RUNTIME_PATH_MAC) is set and the directory exists." />
 	</Target>
 
-	<Target Name="BuildCppBridgeWindows" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('windows'))">
-		<Exec Command="call $(SolutionDir)build_win.bat" WorkingDirectory="$(SolutionDir)" />
-	</Target>
-
-	<Target Name="BuildCppBridgeMac" BeforeTargets="BeforeBuild" Condition="$([MSBuild]::IsOSPlatform('osx'))">
-		<Exec Command="sh $(SolutionDir)build_mac.sh" WorkingDirectory="$(SolutionDir)" />
-	</Target>
 	<ItemGroup>
 		<Content Include="$(SolutionDir)RunDEALib\Run_DEALib.dll">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -55,13 +47,10 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
-		<Content Include="$(SolutionDir)bin\Release\MatlabBridge.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>false</Visible>
-		</Content>
-		<Content Include="$(SolutionDir)bin\Release\CpCore.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>false</Visible>
+		<Content Include="$(SolutionDir)bin\Release\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<Visible>true</Visible>
 		</Content>
 
 		<Content Include="$(MatlabRuntimePath)/libmclmcrrt*" Condition="$([MSBuild]::IsOSPlatform('osx')) AND '$(MatlabRuntimePath)' != '' AND Exists('$(MatlabRuntimePath)')">
@@ -122,15 +111,11 @@
 	<ItemGroup>
 		<PackageReference Include="CommunityToolkit.Maui" Version="12.2.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-		<PackageReference Include="Evergine.DirectX11" Version="2025.10.21.59"
-						  Condition="$(TargetFramework.Contains('-windows'))" />
-		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59"
-						  Condition="$(TargetFramework.Contains('-windows'))" />
-		<PackageReference Include="Evergine.XAudio2" Version="2025.10.21.59"
-						  Condition="$(TargetFramework.Contains('-windows'))" />
+		<PackageReference Include="Evergine.DirectX11" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
+		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
+		<PackageReference Include="Evergine.XAudio2" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
 
-		<PackageReference Include="Evergine.Metal" Version="2025.10.21.59"
-						  Condition="$(TargetFramework.Contains('-maccatalyst'))" />
+		<PackageReference Include="Evergine.Metal" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-maccatalyst'))" />
 		<PackageReference Include="Evergine.HLSLEverywhere" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets.Maui" Version="2025.10.21.59" />
