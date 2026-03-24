@@ -28,6 +28,16 @@ namespace Main
         //
         private readonly Dictionary<MeshRole, string> _roleToKey = new();
 
+        // ── Patient Session Flags ─────────────────────────────────────────
+        //
+        // Stored when the user picks from the Laterality and PrePostOp
+        // pickers. Eventually passed to PatientManager / C++ backend so
+        // the MATLAB pipeline knows which side and which visit to process.
+        //
+        // null = not yet selected
+        public string SelectedLaterality { get; private set; } = null;
+        public string SelectedPrePostOp  { get; private set; } = null;
+
         private static readonly (MeshRole Role, string Label)[] _roleLabels =
         {
             (MeshRole.OpPelvis,     "Operative Pelvis"),
@@ -300,6 +310,36 @@ namespace Main
             }
 
             await Task.CompletedTask; // kept async in case we add awaitable work later
+        }
+
+        // ── Laterality Picker ────────────────────────────────────────────
+        // Called when the user selects Left or Right.
+        // Stores the value and advances to step 2 (Pre/Post Op).
+        private void OnLateralityChanged(object sender, EventArgs e)
+        {
+            string selected = Laterality.SelectedItem as string;
+            if (string.IsNullOrEmpty(selected)) return; // ignore default/empty
+
+            SelectedLaterality = selected;
+            Console.WriteLine($"Laterality set to: {SelectedLaterality}");
+
+            // TODO: PatientManager.Instance.SetLaterality(SelectedLaterality);
+            OnStepCompleted(true);
+        }
+
+        // ── Pre/Post Op Picker ───────────────────────────────────────────
+        // Called when the user selects Pre Op or Post Op.
+        // Stores the value and advances to step 3 (Cartilage Projection).
+        private void OnPrePostOpChanged(object sender, EventArgs e)
+        {
+            string selected = PrePostOp.SelectedItem as string;
+            if (string.IsNullOrEmpty(selected)) return;
+
+            SelectedPrePostOp = selected;
+            Console.WriteLine($"Pre/Post Op set to: {SelectedPrePostOp}");
+
+            // TODO: PatientManager.Instance.SetPrePostOp(SelectedPrePostOp);
+            OnStepCompleted(true);
         }
 
         private void OnRemoveStlClicked(object sender, EventArgs e)
