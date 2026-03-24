@@ -313,32 +313,24 @@ namespace Main
             await Task.CompletedTask; // kept async in case we add awaitable work later
         }
 
-        // ── Laterality Toggle ────────────────────────────────────────────
-        // Updates IsLeftSide whenever the switch moves.
-        // Does NOT advance the pipeline — that happens on Confirm.
-        private void OnLateralityToggled(object sender, ToggledEventArgs e)
-        {
-            IsLeftSide = e.Value; // false = Right, true = Left
-        }
-
-        // Confirm button — user is happy with the current switch value.
+        // ── Laterality Radio Buttons ─────────────────────────────────────
+        // No CheckedChanged handler needed — we just read the radio button
+        // state when the user clicks Confirm. Default is Right (IsChecked
+        // set in XAML), so the user can skip straight to Confirm if right
+        // side is correct.
         private void OnLateralityConfirmed(object sender, EventArgs e)
         {
+            IsLeftSide = LateralityLeft.IsChecked; // true = Left, false = Right
             Console.WriteLine($"Laterality confirmed: {(IsLeftSide ? "Left" : "Right")}");
             // TODO: PatientManager.Instance.SetLaterality(IsLeftSide);
             OnStepCompleted(true);
         }
 
-        // ── Pre/Post Op Toggle ───────────────────────────────────────────
-        // Updates IsPostOp whenever the switch moves.
-        private void OnPrePostOpToggled(object sender, ToggledEventArgs e)
-        {
-            IsPostOp = e.Value; // false = Pre-Op, true = Post-Op
-        }
-
-        // Confirm button — user is happy with the current switch value.
+        // ── Pre/Post Op Radio Buttons ────────────────────────────────────
+        // Same pattern — default is Pre-Op, user can confirm without changing.
         private void OnPrePostOpConfirmed(object sender, EventArgs e)
         {
+            IsPostOp = PostOpButton.IsChecked; // true = Post-Op, false = Pre-Op
             Console.WriteLine($"Visit type confirmed: {(IsPostOp ? "Post-Op" : "Pre-Op")}");
             // TODO: PatientManager.Instance.SetPrePostOp(IsPostOp);
             OnStepCompleted(true);
