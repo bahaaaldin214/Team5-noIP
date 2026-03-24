@@ -242,8 +242,11 @@ namespace Main
                     await LoadStlWithRoleAsync(result.FullPath, role);
                 }
 
-                // ── Step 5: refresh viewer for the current step ───────────
-                UpdateViewerVisibility(currentStep);
+                // ── Step 5: advance the pipeline ─────────────────────────
+                // At least one file was loaded — step 0 is complete.
+                // This hides the Load Surfaces button and shows Laterality.
+                if (_roleToKey.Count > 0)
+                    OnStepCompleted(true);
             }
             catch (Exception ex)
             {
@@ -436,8 +439,8 @@ namespace Main
         /// Tells the Evergine viewer which meshes to show for the given step.
         ///
         /// Looks up the visibility rule in _stepVisibility[step]:
-        ///   • null  → show all loaded meshes (no filtering)
-        ///   • list  → show only the roles in the list; hide everything else
+        ///   • null -> show all loaded meshes (no filtering)
+        ///   • list -> show only the roles in the list; hide everything else
         ///
         /// Any role that the user hasn't loaded yet is simply ignored —
         /// ShowOnlyModels() silently skips keys that don't exist in the scene.
