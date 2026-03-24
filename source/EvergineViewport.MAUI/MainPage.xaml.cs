@@ -1,4 +1,6 @@
-using CommunityToolkit.Maui.Views;
+using CommunityToolkit.Maui;       // ShowPopupAsync extension method (PopupExtensions)
+using CommunityToolkit.Maui.Views; // Popup base class
+using CommunityToolkit.Maui.Extentions;
 using EvergineViewport;
 using EvergineViewport.MAUI.Models;
 using EvergineViewport.MAUI.Services;
