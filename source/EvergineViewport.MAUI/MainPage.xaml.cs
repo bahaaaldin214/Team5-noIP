@@ -1,4 +1,6 @@
-﻿using EvergineViewport;
+﻿using CommunityToolkit.Maui.Views;
+using CommunityToolkit.Maui.Extensions;
+using EvergineViewport;
 using EvergineViewport.MAUI.ViewModels;
 using Main.WinUI;
 using SharpGen.Runtime;
@@ -136,11 +138,12 @@ namespace Main
 
             // 2. Show the popup and wait.
             //    Execution pauses here until the user clicks Submit or Cancel.
-            //    ShowPopupAsync comes from CommunityToolkit.Maui.
-            var result = await this.ShowPopupAsync(popup);
+            await this.ShowPopupAsync(popup);
+
+            var inputs = popup.InputResult;
 
             // 3. If the user clicked Cancel, result is null — do nothing.
-            if (result is not DEAInputModel inputs)
+            if (inputs == null)
                 return;
 
             // 4. We have the user's inputs. For now, print them so you can
@@ -157,13 +160,64 @@ namespace Main
             // await PatientManager.Instance.RunDEA(inputs);
         }
 
-        // functions for hiding/unhiding buttons
-        
-        // The buttons, when clicked, each have unique functions that will be called. If it's a Picker (dropdown),
-        // this isn't automatically called, so we'll have to manually make it do something.
+        // ══════════════════════════════════════════════════════════════
+        //  PIPELINE STEP-THROUGH LOGIC
+        // ══════════════════════════════════════════════════════════════
+        //
+        //  How it works:
+        //
+        //  The sidebar only shows ONE button at a time — the current step.
+        //  When a step completes successfully, call OnStepCompleted(true).
+        //  This hides the current button and shows the next one.
+        //
+        //  If a step fails, call OnStepCompleted(false). Nothing changes —
+        //  the same button stays visible so the user can retry.
+        //
+        //  The MATLAB bridge (once wired by another teammate) should call
+        //  OnStepCompleted() when each processing function finishes.
+        //
+        //  Example flow:
+        //    App starts → step 0 (PickStl) is visible
+        //    User loads surfaces → OnStepCompleted(true)
+        //    Step 1 (Laterality picker) appears
+        //    User picks Left → OnStepCompleted(true)
+        //    Step 2 (PrePostOp picker) appears
+        //    ... and so on until all steps are done.
+        //
 
-        // if i is the step we're on...
-        private void ShowHideButtons(int i)
+        
+        /// <summary>
+        /// Call this when the current pipeline step finishes.
+        /// Pass true if the step succeeded, false if it failed.
+        /// On success, advances to the next step.
+        /// On failure, stays on the current step so the user can retry.
+        /// </summary>
+        public void OnStepCompleted(bool success) // ------> Bahaa, this is the main function you'll call from the MATLAB bridge after each step finishes. Just pass true/false based on success, and it will handle showing/hiding the correct buttons for the next step.
+        {
+            if (!success)
+            {
+                // Step failed — don't advance. The current button stays
+                // visible so the user can try again.
+                Console.WriteLine($"Step {currentStep} failed. Staying on current step.");
+                return;
+            }
+
+            Console.WriteLine($"Step {currentStep} completed successfully.");
+
+            // Walk through the pipeline: hide current, show next
+            AdvanceToStep(currentStep + 1);
+        }
+
+
+        // Jump to a specific step index.
+
+        // Does two things every time it's called:
+        // 1.) Updates the sidebar - hides all buttons, then shows only the one for the
+        // target step.
+        // 2.) Updates the 3D viewer - shows only the meshes that are relevant to the
+        // target step (defined in _stepVisibility).
+
+        public void AdvanceToStep(int targetStep)
         {
             // i should be 0 for the first step. If we're on step one, there's nothing to hide
             if (i > 0 && i<= buttonNames.Length)
@@ -171,9 +225,22 @@ namespace Main
                 buttonNames[i - 1].IsVisible = false;
             }
 
-            // Show next button!
-            // safeguarding for i in case there's some weird values
-            if (i >= 0 && i < buttonNames.Length)
+
+        // Tells the Evergine viewer which meshes to show for the given step.
+        // Looks up the visibility rule in _stepVisibility(step):
+        // null: show all loaded meshes (no filtering)
+        // list: show only the roles in the list; hide everything else
+
+        // Any role that the user hasn't loaded yet is simply ignored
+        // ShowOnlyModels() silently skips keys that don't exist in the scene.
+
+        private void UpdateViewerVisibility(int step)
+        {
+            // Guard — scene might not be ready on the very first call
+            if (evergineApplication?.ViewerScene == null) return;
+
+            // Guard — step index might be out of range (e.g. after completion)
+            if (step < 0 || step >= _stepVisibility.Length)
             {
                 buttonNames[i].IsVisible = true;
             }
@@ -181,5 +248,12 @@ namespace Main
 
 
 
+      
+        // Reset pipeline back to step 0 (Load Surfaces).
+        // Useful for starting a new patient or retrying from scratch.
+        public void ResetPipeline()
+        {
+            AdvanceToStep(0);
+        }
     }
 }
