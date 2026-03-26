@@ -3,6 +3,7 @@ using Evergine.Common.Graphics.VertexFormats;
 using Evergine.Components.Graphics3D;
 using Evergine.Framework;
 using Evergine.Framework.Graphics;
+using Evergine.Framework.Graphics.Effects;
 using Evergine.Framework.Graphics.Materials;
 using Evergine.Framework.Physics3D;
 using Evergine.Framework.Services;
@@ -12,6 +13,8 @@ using System;
 using System.Collections.Generic;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices; // for Unsafe.SizeOf
+
+
 
 namespace EvergineViewport
 {
@@ -39,14 +42,14 @@ namespace EvergineViewport
         {
             var stl = StlLoader.LoadBinary(stlPath);
 
-            // 2) Build mesh
+
             var mesh = BuildMeshFromStl(stl);
 
-            // 3) Wrap in Model
+
             var assetsService = Application.Current.Container.Resolve<AssetsService>();
             var model = new Model(key, mesh);
 
-            // 4) Instantiate the hierarchy
+
             var root = model.InstantiateModelHierarchy(key, assetsService);
 
             // Register it in the scene
@@ -61,10 +64,29 @@ namespace EvergineViewport
                 .AddComponent(new StaticBody3D())  // physics body
                 .AddComponent(new BoxCollider3D()); // collider (fits mesh extents by default)
 
+            var materialComp = meshEntity.FindComponentInChildren<MaterialComponent>();
+            Material material;
 
+            if (materialComp != null && materialComp.Material != null)
+            {
+                material = materialComp.Material;
+            }
+            else
+            {
+                Effect standardEffect = assetsService.Load<Effect>(EvergineContent.Effects.StandardEffect);
+                material = new Material(standardEffect);
+
+  
+
+                meshEntity.AddComponent(new MaterialComponent() { Material = material });
+            }
+
+            // Ensure the Opaque layer is applied in BOTH cases so depth testing works
+            RenderLayerDescription layer = assetsService.Load<RenderLayerDescription>(EvergineContent.RenderLayers.Opaque);
+            material.LayerDescription = layer;
             _models[key] = meshEntity;
 
-           
+
         }
 
         public void RemoveModel(string key)
@@ -103,19 +125,32 @@ namespace EvergineViewport
             Vector3 min = new(float.MaxValue);
             Vector3 max = new(float.MinValue);
 
-            for (int i = 0; i < vertexCount; i++)
+            // Inside BuildMeshFromStl
+            for (int i = 0; i < vertexCount; i += 3)
             {
-                var p = model.Vertices[i];
-                var n = model.Normals[i];
+                var v0 = model.Vertices[i];
+                var v1 = model.Vertices[i + 1];
+                var v2 = model.Vertices[i + 2];
 
-                var pNorm = (p - center) * invRadius;
-                var pos = new Vector3(pNorm.X, pNorm.Y, pNorm.Z);
-                var norm = new Vector3(n.X, n.Y, n.Z);
+                // Calculate Face Normal
+                Vector3 side1 = new Vector3(v1.X - v0.X, v1.Y - v0.Y, v1.Z - v0.Z);
+                Vector3 side2 = new Vector3(v2.X - v0.X, v2.Y - v0.Y, v2.Z - v0.Z);
+                Vector3 normal = Vector3.Cross(side1, side2);
+                normal.Normalize();
 
-                vertexData[i] = new VertexPositionNormal(pos, norm);
+                // Calculate final transformed positions
+                Vector3 pos0 = (v0 - center) * invRadius;
+                Vector3 pos1 = (v1 - center) * invRadius;
+                Vector3 pos2 = (v2 - center) * invRadius;
 
-                min = Vector3.Min(min, pos);
-                max = Vector3.Max(max, pos);
+                // UPDATE BOUNDING BOX MIN/MAX
+                min = Vector3.Min(min, Vector3.Min(pos0, Vector3.Min(pos1, pos2)));
+                max = Vector3.Max(max, Vector3.Max(pos0, Vector3.Max(pos1, pos2)));
+
+                // Assign data
+                vertexData[i] = new VertexPositionNormal(pos0, normal);
+                vertexData[i + 1] = new VertexPositionNormal(pos1, normal);
+                vertexData[i + 2] = new VertexPositionNormal(pos2, normal);
             }
 
             // --- vertex buffer only (no index buffer) ---
@@ -137,6 +172,7 @@ namespace EvergineViewport
             Mesh mesh = new Mesh(new[] { vertexBuffer }, PrimitiveTopology.TriangleList, primitiveCount, vertexOffset: 0)
             {
                 BoundingBox = new BoundingBox(min, max)
+
             };
 
 
@@ -150,6 +186,8 @@ namespace EvergineViewport
                 .AddComponent(new Camera3D
                 {
                     BackgroundColor = Color.CornflowerBlue,
+                    NearPlane = 0.1f,
+                    FarPlane = 1000f,
                 })
                 .AddComponent(_orbit = new OrbitCameraBehavior
                 {

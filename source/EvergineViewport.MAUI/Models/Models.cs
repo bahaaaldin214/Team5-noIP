@@ -30,6 +30,6 @@ namespace EvergineViewport.MAUI.Models
         public int Id { get; set; }
         public string Name { get; set; }
         public string MRN { get; set; }
-        public ObservableCollection<SessionModel> Sessions { get; set; } = new();
+        public ObservableCollection<SessionModel> Sessions { get; set; } = new(); //pre op, post op, threads if we get to it 
     }
 }
