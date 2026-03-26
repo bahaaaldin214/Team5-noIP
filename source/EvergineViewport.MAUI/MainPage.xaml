@@ -19,6 +19,189 @@
             <VerticalStackLayout Padding="10"
                                  Spacing="10">
 
+            <VerticalStackLayout Padding="10" 
+                             Spacing="10">
+
+                <Button x:Name="PickStl"
+                    Text="Load In Surfaces"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White" 
+                    HorizontalOptions="Fill"
+                    Clicked="OnPickStlClicked"
+                    IsVisible="True" />
+
+                <Picker x:Name="Laterality"
+                    Title="Choose Laterality"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Left</x:String>
+                            <x:String>Right</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+
+                <Picker x:Name="PrePostOp"
+                    Title="Pre/Post Op"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False">
+                    <Picker.ItemsSource>
+                        <x:Array Type="{x:Type x:String}">
+                            <x:String>Pre Op</x:String>
+                            <x:String>Post Op</x:String>
+                        </x:Array>
+                    </Picker.ItemsSource>
+                </Picker>
+
+
+                <Button x:Name="CartProj"
+                    Text="Cartilage Projection"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="PelvisAlign"
+                    Text="Pelvis Alignment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White" 
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="FemurAlign"
+                    Text="Femur Alignment"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="CutPao"
+                    Text="Cut PAO Fragment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="CalcOverexpose"
+                    Text="Calculate Overexposures"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="RegionalContact"
+                    Text="Regional Contact Stresses"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    IsVisible="False" />
+
+                <Button x:Name="RunDea"
+                    Text="Run DEA"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnRunDEAClicked"
+                    IsVisible="False" />
+
+                
+
+
+                <!-- Buttons in Matlab GUI:
+            
+            ON LEFT SIDE:
+            Choose Directory
+            Generate Isosurfaces
+            Dropdowns:
+                Right/Left
+                Pre/Post-Op
+            Surfaces Models
+            Generate Regional Subchondral Bone
+            Cart Project
+            Cart Smooth
+            Pelvis Alignment
+            Pelvis Alignment With No Superior
+            Femur Alignment
+            Femur Alignment With No Knee
+            Cut PAO Fragment
+            Run DEA
+            Calculate Overexposures
+            Subdivide Acetabular Cartilage
+            Regional Contact Stresses
+            Brute Force Optimization
+            Run DEA PostOp Model 1 (PAO)
+            Run DEA PostOp Model 2 (OCP + PAO)
+            
+            
+            UPDATING FIGURE (BOTTOM LEFT IN ORIGINAL):
+            Actions On/Off
+            Rotate
+            Pan
+            Zoom
+            Clear Plot Elements
+            Camlight Toggle
+            ISB AP View
+            
+            
+            TURN ON/OFF BODY PARTS TOGGLE:
+            (all originally their own button)
+            Op Pelvis
+            Op Femur
+            Contra Femur
+            Contra Pelvis
+            Op Pelvis SB
+            Op Femur SB
+            Op Femer SB FemNeck Head
+            Reg Pel Sub Bone
+            Femur Cartilage
+            Femur Cartilage Head Only
+            Pelvis Cartilage
+            PAO Fragment
+            
+            
+            STATES/STATUS UPDATES:
+            (originally in bottom right corner?)
+            Generated Isosurfaces
+            Generated Regional Subchondral Bone
+            Initial Carilage Projected
+            Cartilage Smoothed
+            Pelvis Aligned
+            Femur Aligned
+            PAO Fragment Made
+            DEA Run
+            Chronic Exposure
+            Subdivide Cartilage
+            Regional Stresses
+            Optimization
+            
+            
+            REQUIRED INPUTS (basic DEA):
+            AP Spring
+            ML Spring
+            Body Weight
+            Laterality (R/L)
+            OP Cart CT
+            OF Cart CT
+            OP SB CT
+            OF SB CT
+            Femur CT Two Aligned
+            Pelvis CT Two Aligned
+            Working Folder (Path)
+            Case Name
+            Isolated PAO Fragment
+            ?? VW.userdata.neck access (function?)
+            
+            -->
+
+                <!-- Add User Control (XAML)?-->
+
+
+
                 <!--Left button outside to simplify logic-->
                 <Button Text="Choose Directory"
                     BackgroundColor="CornflowerBlue"
