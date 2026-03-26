@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<toolkit:Popup xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+               xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+               xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+               x:Class="EvergineViewport.MAUI.Views.VarInputPopup">
+
+    <!-- Notice the root is now toolkit:Popup instead of ContentPage -->
+
+    <Frame
+     BackgroundColor="White"
+     CornerRadius="14"
+     Padding="24"
+     WidthRequest="380"
+     HasShadow="True">
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="16">
+
+                <!-- ══════════════════════════════════════
+                  TITLE
+             ══════════════════════════════════════ -->
+                <Label
+                 Text="Run DEA"
+                 FontSize="22"
+                 FontAttributes="Bold"
+                 TextColor="#222222" />
+
+                <!-- Thin divider line under the title -->
+                <BoxView
+                 HeightRequest="1"
+                 BackgroundColor="#E0E0E0" />
+
+                <!-- ══════════════════════════════════════
+                  REQUIRED: BODY WEIGHT
+             ══════════════════════════════════════ -->
+                <VerticalStackLayout Spacing="6">
+
+                    <Label
+                     Text="Patient Body Weight (kg)  *required*"
+                     FontSize="14"
+                     FontAttributes="Bold"
+                     TextColor="#444444" />
+
+                    <Label
+                     Text="Used to scale the joint reaction forces during the DEA simulation."
+                     FontSize="12"
+                     TextColor="#888888" />
+
+                    <Entry
+                     x:Name="BodyWeightEntry"
+                     Placeholder="e.g.  70"
+                     Keyboard="Numeric"
+                     BackgroundColor="#F4F4F4"
+                     ClearButtonVisibility="WhileEditing" />
+
+                </VerticalStackLayout>
+
+                <!-- ══════════════════════════════════════
+                  ADVANCED SETTINGS TOGGLE
+             ══════════════════════════════════════ -->
+
+                <!--
+                 HorizontalStackLayout puts the label and switch
+                 side by side on the same row.
+             -->
+                <HorizontalStackLayout Spacing="12" VerticalOptions="Center">
+
+                    <Switch
+                     x:Name="AdvancedToggle"
+                     Toggled="OnAdvancedToggled"
+                     OnColor="MediumSeaGreen"
+                     VerticalOptions="Center" />
+
+                    <VerticalStackLayout VerticalOptions="Center">
+                        <Label
+                         Text="Advanced Settings"
+                         FontSize="14"
+                         FontAttributes="Bold"
+                         TextColor="#444444" />
+                        <Label
+                         Text="For research / non-clinical use"
+                         FontSize="11"
+                         TextColor="#999999" />
+                    </VerticalStackLayout>
+
+                </HorizontalStackLayout>
+
+                <!-- ══════════════════════════════════════
+                  ADVANCED SETTINGS SECTION
+                  IsVisible="False" hides this entire block.
+                  OnAdvancedToggled() flips it to True.
+             ══════════════════════════════════════ -->
+                <VerticalStackLayout
+                 x:Name="AdvancedSection"
+                 IsVisible="False"
+                 Spacing="14"
+                 Padding="12"
+                 BackgroundColor="#F8F9FA">
+
+                    <!-- Section sub-header -->
+                    <Label
+                     Text="Advanced DEA Parameters"
+                     FontSize="13"
+                     FontAttributes="Bold"
+                     TextColor="#666666" />
+
+                    <!-- ── AP Spring ───────────────────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="AP Spring Constant (N/mm)"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Anterior-posterior pelvic restraint stiffness. Default: 5000"
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Entry
+                         x:Name="APSpringEntry"
+                         Placeholder="5000"
+                         Keyboard="Numeric"
+                         BackgroundColor="White" />
+                    </VerticalStackLayout>
+
+                    <!-- ── ML Spring ───────────────────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="ML Spring Constant (N/mm)"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Medial-lateral pelvic restraint stiffness. Default: 5000"
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Entry
+                         x:Name="MLSpringEntry"
+                         Placeholder="5000"
+                         Keyboard="Numeric"
+                         BackgroundColor="White" />
+                    </VerticalStackLayout>
+
+                    <!-- ── Solver Tolerance ────────────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="Solver Tolerance"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Convergence threshold for Newton's method solver. Default: 1e-6"
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Entry
+                         x:Name="ToleranceEntry"
+                         Placeholder="0.000001"
+                         Keyboard="Numeric"
+                         BackgroundColor="White" />
+                    </VerticalStackLayout>
+
+                    <!-- ── Max Iterations ──────────────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="Max Solver Iterations"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Maximum steps before the solver stops. Default: 100"
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Entry
+                         x:Name="IterationsEntry"
+                         Placeholder="100"
+                         Keyboard="Numeric"
+                         BackgroundColor="White" />
+                    </VerticalStackLayout>
+
+                    <!-- ── Gait Loading Parameters ──────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="Gait Loading Parameters"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Which published hip reaction force dataset to use as input loads."
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Picker
+                         x:Name="GaitParamsPicker"
+                         Title="Select dataset"
+                         BackgroundColor="White">
+                            <Picker.ItemsSource>
+                                <x:Array Type="{x:Type x:String}">
+                                    <x:String>Bergmann</x:String>
+                                    <x:String>Harris</x:String>
+                                    <x:String>Custom</x:String>
+                                </x:Array>
+                            </Picker.ItemsSource>
+                        </Picker>
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+                <!-- end AdvancedSection -->
+
+                <!-- ══════════════════════════════════════
+                  ERROR MESSAGE (hidden until validation fails)
+             ══════════════════════════════════════ -->
+                <Label
+                 x:Name="ErrorLabel"
+                 Text=""
+                 TextColor="Red"
+                 FontSize="13"
+                 IsVisible="False" />
+
+                <!-- ══════════════════════════════════════
+                  CANCEL / SUBMIT BUTTONS
+                  Grid with 2 equal columns puts them side by side.
+             ══════════════════════════════════════ -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+
+                    <Button
+                     Grid.Column="0"
+                     Text="Cancel"
+                     Clicked="OnCancelClicked"
+                     BackgroundColor="#AAAAAA"
+                     TextColor="White"
+                     CornerRadius="8" />
+
+                    <Button
+                     Grid.Column="1"
+                     Text="Submit"
+                     Clicked="OnSubmitClicked"
+                     BackgroundColor="MediumSeaGreen"
+                     TextColor="White"
+                     FontAttributes="Bold"
+                     CornerRadius="8" />
+
+                </Grid>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Frame>
+
+</toolkit:Popup>
