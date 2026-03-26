@@ -27,8 +27,8 @@ public partial class VarInputPopup : Popup
 	// Called automatically whenever the Advanced Settings switch
 	// is flipped on or off.
 	//
-	//   e.Value == true  → switch turned ON  → show advanced section
-	//   e.Value == false → switch turned OFF → hide advanced section
+	//   e.Value == true  -> switch turned ON  -> show advanced section
+	//   e.Value == false -> switch turned OFF -> hide advanced section
 	//
 	private void OnAdvancedToggled(object sender, ToggledEventArgs e)
 	{
@@ -70,7 +70,7 @@ public partial class VarInputPopup : Popup
 
 		// ── Step 2: Read advanced fields with fallback defaults ───
 		// ParseOrDefault() checks if the field is blank.
-		// If blank → use the default. If filled in → use that value.
+		// If blank -> use the default. If filled in -> use that value.
 		var inputs = new DEAInputModel
 		{
 			BodyWeight = bodyWeight,
@@ -94,8 +94,8 @@ public partial class VarInputPopup : Popup
 	}
 
 	// ── Helper: ParseOrDefault ───────────────────────────────────
-	// If the text is empty or not a valid number → return defaultValue.
-	// Otherwise → return the parsed number.
+	// If the text is empty or not a valid number -> return defaultValue.
+	// Otherwise -> return the parsed number.
 	private double ParseOrDefault(string text, double defaultValue)
 	{
 		if (string.IsNullOrWhiteSpace(text))

@@ -23,7 +23,7 @@ namespace Main
         // Evergine scene key so we can find the mesh later by name instead
         // of by a meaningless integer.
         //
-        // _roleToKey maps  MeshRole → Evergine key string (same as role name)
+        // _roleToKey maps  MeshRole -> Evergine key string (same as role name)
         // _roleLabels is the ordered list shown in the action-sheet picker.
         //
         private readonly Dictionary<MeshRole, string> _roleToKey = new();
@@ -56,9 +56,9 @@ namespace Main
         // Defines which mesh roles should be VISIBLE in the 3D viewer at
         // each pipeline step. Index matches pipelineSteps array.
         //
-        // null  → show ALL loaded meshes (no filtering)
-        // empty → hide ALL meshes
-        // list  → show only the listed roles (others are hidden)
+        // null  -> show ALL loaded meshes (no filtering)
+        // empty -> hide ALL meshes
+        // list  -> show only the listed roles (others are hidden)
         //
         private static readonly MeshRole[]?[] _stepVisibility =
         {
@@ -284,7 +284,7 @@ namespace Main
             // advance the pipeline — it must be set regardless of whether
             // Evergine succeeds.
             _roleToKey[role] = key;
-            Console.WriteLine($"Registered {role} → key '{key}' from {System.IO.Path.GetFileName(path)}");
+            Console.WriteLine($"Registered {role} -> key '{key}' from {System.IO.Path.GetFileName(path)}");
 
             // ── Rendering layer ───────────────────────────────────────────
             // Evergine rendering is best-effort — if it fails the pipeline
@@ -400,10 +400,10 @@ namespace Main
         //  OnStepCompleted() when each processing function finishes.
         //
         //  Example flow:
-        //    App starts → step 0 (PickStl) is visible
-        //    User loads surfaces → OnStepCompleted(true)
+        //    App starts -> step 0 (PickStl) is visible
+        //    User loads surfaces -> OnStepCompleted(true)
         //    Step 1 (Laterality picker) appears
-        //    User picks Left → OnStepCompleted(true)
+        //    User picks Left -> OnStepCompleted(true)
         //    Step 2 (PrePostOp picker) appears
         //    ... and so on until all steps are done.
         //
