@@ -1,14 +1,15 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.14.36705.20
+# Visual Studio Version 18
+VisualStudioVersion = 18.5.11619.145 insiders
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EvergineViewport", "EvergineViewport\EvergineViewport.csproj", "{6DEA9C6A-667D-49F8-89FA-40A1F595B48B}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "CpCore", "CpCore\CpCore.vcxproj", "{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EvergineViewport.MAUI", "EvergineViewport.MAUI\EvergineViewport.MAUI.csproj", "{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "MlCore", "MlCore\MlCore.vcxproj", "{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{868BD0A1-9B72-4BF0-9F84-5EA8CCEEF878}"
+	ProjectSection(SolutionItems) = preProject
+		CMakeLists.txt = CMakeLists.txt
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -38,22 +39,6 @@ Global
 		{6DEA9C6A-667D-49F8-89FA-40A1F595B48B}.Release|x64.Build.0 = Release|Any CPU
 		{6DEA9C6A-667D-49F8-89FA-40A1F595B48B}.Release|x86.ActiveCfg = Release|Any CPU
 		{6DEA9C6A-667D-49F8-89FA-40A1F595B48B}.Release|x86.Build.0 = Release|Any CPU
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|Any CPU.ActiveCfg = Debug|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|Any CPU.Build.0 = Debug|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|ARM64.ActiveCfg = Debug|ARM64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|ARM64.Build.0 = Debug|ARM64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|x64.ActiveCfg = Debug|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|x64.Build.0 = Debug|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|x86.ActiveCfg = Debug|Win32
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Debug|x86.Build.0 = Debug|Win32
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|Any CPU.ActiveCfg = Release|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|Any CPU.Build.0 = Release|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|ARM64.ActiveCfg = Release|ARM64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|ARM64.Build.0 = Release|ARM64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|x64.ActiveCfg = Release|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|x64.Build.0 = Release|x64
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|x86.ActiveCfg = Release|Win32
-		{DC18D39B-C6B1-4509-B9F4-D22319E36A3D}.Release|x86.Build.0 = Release|Win32
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Debug|Any CPU.Deploy.0 = Debug|Any CPU
@@ -77,22 +62,6 @@ Global
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Release|x86.ActiveCfg = Release|Any CPU
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Release|x86.Build.0 = Release|Any CPU
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Release|x86.Deploy.0 = Release|Any CPU
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|Any CPU.ActiveCfg = Debug|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|Any CPU.Build.0 = Debug|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|ARM64.ActiveCfg = Debug|ARM64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|ARM64.Build.0 = Debug|ARM64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|x64.ActiveCfg = Debug|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|x64.Build.0 = Debug|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|x86.ActiveCfg = Debug|Win32
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Debug|x86.Build.0 = Debug|Win32
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|Any CPU.ActiveCfg = Release|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|Any CPU.Build.0 = Release|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|ARM64.ActiveCfg = Release|ARM64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|ARM64.Build.0 = Release|ARM64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|x64.ActiveCfg = Release|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|x64.Build.0 = Release|x64
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|x86.ActiveCfg = Release|Win32
-		{BC01E7BD-D2E4-4854-AF20-CCF2B209D238}.Release|x86.Build.0 = Release|Win32
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

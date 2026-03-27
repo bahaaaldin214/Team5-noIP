@@ -93,7 +93,7 @@ public partial class VarInputPopup : Popup
         // the result in InputResult for the caller to read after
         // ShowPopupAsync() returns.
         InputResult = inputs;
-
+        
         // Close the popup
         await CloseAsync();
     }

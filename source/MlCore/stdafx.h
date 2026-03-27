@@ -18,7 +18,6 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "mclmcrrt.h"
 
 #if defined(_WIN32)
 #include <windows.h>
