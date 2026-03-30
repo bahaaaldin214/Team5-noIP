@@ -1,4 +1,4 @@
-Run_DEALib C++ Shared Library
+ComputeDEA2024b C++ Shared Library
 
 1. Prerequisites for Deployment 
 
@@ -34,9 +34,9 @@ Files for the generic interface can be found in the v2\generic_interface subdire
 
 Files to Package for the Legacy Interface
 =========================================
--Run_DEALib.dll
--Run_DEALib.h
--Run_DEALib.lib
+-ComputeDEA2024b.dll
+-ComputeDEA2024b.h
+-ComputeDEA2024b.lib
 -MCRInstaller.exe 
     Note: if end users are unable to download the MATLAB Runtime using the
     instructions in the previous section, include it when building your 
@@ -47,7 +47,7 @@ Files to Package for the Legacy Interface
 Files to Package for the Generic Interface
 (in the v2\generic_interface subdirectory)
 ==========================================
--Run_DEALib.ctf (component technology file) 
+-ComputeDEA2024b.ctf (component technology file) 
 -readme.txt
 
 3. Definitions

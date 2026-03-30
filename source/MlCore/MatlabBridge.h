@@ -1,14 +1,17 @@
 #pragma once
 #include "stdafx.h"
+#include <mutex>
 
 #ifdef USE_MATLAB
-#include "Run_DEALib.h" 
+#include "current.h"
 #endif
 
-class LIB_Run_DEALib_C_API MatlabBridge {
+class LIB_MLCORE_C_API MatlabBridge
+{
 private:
     bool isInitialized = false;
-    std::mutex _mtx; // Protects the MCR state
+    std::mutex _mtx;
+
 
 public:
     static MatlabBridge& Instance();
@@ -16,7 +19,20 @@ public:
     bool Initialize();
     void Terminate();
 
-    // Pipeline Methods
-    void MakePatches(const char* filePath);
-    void CalculateNormals(const char* filePath);
+    void ComputeDEA(
+        const char* directoryModels,
+        const char* fileNameF,
+        const char* fileNameFSB,
+        const char* fileNameFC,
+        const char* fileNameP,
+        const char* fileNamePSB,
+        const char* fileNamePC,
+        double bodyWeight,
+        int gaitProfile,
+        double apSpring,
+        double mlSpring,
+        double maxStep,
+        int maxIterations,
+        double tol,
+        double epsilon);
 };

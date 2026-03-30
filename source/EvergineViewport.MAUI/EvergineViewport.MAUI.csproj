@@ -37,9 +37,11 @@
 	</Target>
 
 	<ItemGroup>
-		<Content Include="$(SolutionDir)RunDEALib\Run_DEALib.dll">
+
+		<Content Include="$(SolutionDir)MatlabCompilations\current\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows')) AND '$(MatlabRuntimePath)' != '' AND Exists('$(MatlabRuntimePath)')">
+			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-			<Visible>false</Visible>
+			<Visible>True</Visible>
 		</Content>
 
 		<Content Include="$(MatlabRuntimePath)\mclmcrrt*.dll" Condition="$([MSBuild]::IsOSPlatform('windows')) AND '$(MatlabRuntimePath)' != '' AND Exists('$(MatlabRuntimePath)')">

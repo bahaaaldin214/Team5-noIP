@@ -23,7 +23,7 @@ in the MathWorks Documentation Center.
 
 Files to Package for the Generic Interface
 ==========================================
--Run_DEALib.ctf (component technology file) 
+-ComputeDEA2024b.ctf (component technology file) 
 -This readme file
 
 3. Definitions

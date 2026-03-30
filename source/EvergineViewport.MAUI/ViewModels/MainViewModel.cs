@@ -19,7 +19,7 @@ namespace EvergineViewport.MAUI.ViewModels
 
         public MainViewModel()
         {
-
+            currentPatient  = PatientManager.Instance.CreatePatient($"Patient {DateTime.Now:T}", $"MRN{DateTime.Now:yyyyMMddHHmmss}");
         }
 
         [RelayCommand]
@@ -61,7 +61,16 @@ namespace EvergineViewport.MAUI.ViewModels
             if (SelectedMesh != null)
             {
                 // This executes the C++ -> MATLAB bridge
-                await PatientManager.Instance.RunMakePatches(SelectedMesh);
+                await PatientManager.Instance.RunComputeDEA(
+                    PatientManager.Instance.ActiveSession,
+                    bodyWeight: 70.0,
+                    gaitProfile: 1,
+                    apSpring: 100.0,
+                    mlSpring: 50.0,
+                    maxStep: 0.5,
+                    maxIterations: 1000,
+                    tol: 1e-6,
+                    epsilon: 1e-8);
             }
         }
 
