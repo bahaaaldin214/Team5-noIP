@@ -341,10 +341,6 @@ namespace Main
             // evergineApplication.ViewerScene.RemoveModel(key);
         }
 
-        private void OnRunProcessingClicked(object sender, EventArgs e)
-        {
-            Console.WriteLine("Run Processing Button Clicked");
-        }
 
         private void OnResetViewClicked(object sender, EventArgs e)
         {
@@ -366,7 +362,7 @@ namespace Main
             await this.ShowPopupAsync(popup);
 
             // 3. If the user clicked Cancel, InputResult is null — do nothing.
-            var inputs = popup.InputResult;
+            DEAInputModel inputs = popup.InputResult;
             if (inputs == null)
                 return;
 
@@ -381,6 +377,9 @@ namespace Main
 
             // TODO: replace the Console.WriteLines above with the real call:
             // await PatientManager.Instance.RunDEA(inputs);
+
+            _viewModel.RunMatlabPipeline(inputs).Wait(); // Blocking wait for demo purposes; consider making this fully async in the future.
+
         }
 
         // ══════════════════════════════════════════════════════════════
