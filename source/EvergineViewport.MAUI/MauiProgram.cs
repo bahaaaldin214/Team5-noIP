@@ -40,8 +40,7 @@ namespace Main
         {
             try
             {
-                // 1. HARDCODE THE PATH to the MATLAB Runtime DLL (R2023b = v23.2)
-                // Verify this path exists on your machine!
+
                 string matlabRuntimeDll = @"C:\Program Files\MATLAB\MATLAB Runtime\R2023b\runtime\win64\mclmcrrt23_2.dll";
 
                 if (File.Exists(matlabRuntimeDll))

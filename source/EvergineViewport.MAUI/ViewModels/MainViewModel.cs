@@ -19,9 +19,7 @@ namespace EvergineViewport.MAUI.ViewModels
 
         public MainViewModel()
         {
-            // Initialize with dummy data or load from DB
-            PatientManager.Instance.CreatePatient("John Doe", "MRN-12345");
-            CurrentPatient = PatientManager.Instance.ActivePatient;
+
         }
 
         [RelayCommand]
