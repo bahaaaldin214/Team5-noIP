@@ -14,49 +14,93 @@ set(MATLAB_ROOT_DIR "" CACHE PATH "Path to MATLAB Runtime root")
 set(MATLAB_INCLUDE_DIR "" CACHE PATH "Path to MATLAB Runtime headers")
 set(MATLAB_LIB_DIR "" CACHE PATH "Path to MATLAB Runtime libraries")
 
+set(MATLAB_COMPILATIONS_DIR
+    "${CMAKE_SOURCE_DIR}/MatlabCompilations"
+    CACHE PATH "Folder containing MATLAB compilation aliases and packages"
+)
+
+set(MATLAB_CURRENT_DIR
+    "${MATLAB_COMPILATIONS_DIR}/current"
+    CACHE PATH "Folder containing the active MATLAB generated package"
+)
+
+file(GLOB MATLAB_GENERATED_SOURCES
+    "${MATLAB_CURRENT_DIR}/*.c"
+    "${MATLAB_CURRENT_DIR}/*.cpp"
+)
+
+file(GLOB MATLAB_GENERATED_LIBS
+    "${MATLAB_CURRENT_DIR}/*.lib"
+)
+
 add_library(MatlabBridge SHARED
     MlCore/MatlabBridge.cpp
-    MlCore/Run_DEALib.cpp
+ "MatlabCompilations/current.h")
+
+target_include_directories(MatlabBridge PRIVATE
+    "${CMAKE_SOURCE_DIR}/MlCore"
 )
 
 if(USE_MATLAB)
     target_compile_definitions(MatlabBridge PRIVATE USE_MATLAB)
+
     target_include_directories(MatlabBridge PRIVATE
-        "${CMAKE_SOURCE_DIR}/MlCore"
         "${MATLAB_INCLUDE_DIR}"
+        "${MATLAB_COMPILATIONS_DIR}"
+        "${MATLAB_CURRENT_DIR}"
     )
+
+    target_sources(MatlabBridge PRIVATE
+        ${MATLAB_GENERATED_SOURCES}
+    )
+
     target_link_directories(MatlabBridge PRIVATE
         "${MATLAB_LIB_DIR}"
     )
 
     if(WIN32)
         target_compile_definitions(MatlabBridge PRIVATE MLCORE_EXPORTS)
+
+        list(LENGTH MATLAB_GENERATED_LIBS MATLAB_LIB_COUNT)
+        if(MATLAB_LIB_COUNT EQUAL 0)
+            message(FATAL_ERROR
+                "USE_MATLAB=ON but no .lib file was found in ${MATLAB_CURRENT_DIR}"
+            )
+        endif()
+
+        if(MATLAB_LIB_COUNT GREATER 1)
+            message(WARNING
+                "Multiple .lib files found in ${MATLAB_CURRENT_DIR}; using the first one."
+            )
+        endif()
+
+        list(GET MATLAB_GENERATED_LIBS 0 MATLAB_GENERATED_IMPORT_LIB)
+
         target_link_libraries(MatlabBridge PRIVATE
             mclmcrrt
-            "${CMAKE_SOURCE_DIR}/RunDEALib/Run_DEALib.lib"
+            "${MATLAB_GENERATED_IMPORT_LIB}"
         )
     elseif(APPLE)
         target_link_libraries(MatlabBridge PRIVATE mwmclmcrrt)
     endif()
 else()
     message(STATUS "Building without MATLAB support")
-    target_include_directories(MatlabBridge PRIVATE
-        "${CMAKE_SOURCE_DIR}/MlCore"
-    )
 endif()
 
 set_target_properties(MatlabBridge PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
+    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
 )
 
 add_library(CpCore SHARED
     CpCore/CpCore.cpp
     CpCore/DataManager.cpp
     CpCore/pao_core.cpp
-)
+ "MatlabCompilations/current.h")
 
 target_include_directories(CpCore PRIVATE
     "${CMAKE_SOURCE_DIR}/CpCore"
@@ -68,6 +112,8 @@ target_link_libraries(CpCore PRIVATE MatlabBridge)
 set_target_properties(CpCore PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
+    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
 )

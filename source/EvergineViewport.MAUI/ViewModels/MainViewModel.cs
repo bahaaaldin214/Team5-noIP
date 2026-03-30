@@ -19,9 +19,7 @@ namespace EvergineViewport.MAUI.ViewModels
 
         public MainViewModel()
         {
-            // Initialize with dummy data or load from DB
-            PatientManager.Instance.CreatePatient("John Doe", "MRN-12345");
-            CurrentPatient = PatientManager.Instance.ActivePatient;
+            currentPatient  = PatientManager.Instance.CreatePatient($"Patient {DateTime.Now:T}", $"MRN{DateTime.Now:yyyyMMddHHmmss}");
         }
 
         [RelayCommand]
@@ -58,12 +56,24 @@ namespace EvergineViewport.MAUI.ViewModels
         }
 
         [RelayCommand]
-        public async Task RunMatlabPipeline()
+        public async Task RunMatlabPipeline(DEAInputModel inputs )
         {
             if (SelectedMesh != null)
             {
                 // This executes the C++ -> MATLAB bridge
-                await PatientManager.Instance.RunMakePatches(SelectedMesh);
+                //TODO: Replace the hardcoded values with actual logic to determine the parameters based on user input or mesh properties
+                await PatientManager.Instance.RunComputeDEA( //
+                    PatientManager.Instance.ActiveSession,
+                    inputs.BodyWeight,  
+                    inputs.GaitParams == "Harris" ? 1 : 0, //random value for demo, replace with actual logic
+                    inputs.APSpring,
+                    inputs.MLSpring,
+                    inputs.Iterations, //random value for demo, replace with actual logic
+                    inputs.Iterations,//random value for demo, replace with actual logic
+                    inputs.Tolerance,
+                    2 //random value for demo, replace with actual logic
+
+                    );
             }
         }
 

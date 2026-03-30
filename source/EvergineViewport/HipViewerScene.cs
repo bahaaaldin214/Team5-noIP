@@ -32,9 +32,6 @@ namespace EvergineViewport
             var cameraEntity = CreateCamera();
             this.Managers.EntityManager.Add(cameraEntity);
 
-            // Light
-            var lightEntity = CreateLight();
-            this.Managers.EntityManager.Add(lightEntity);
         }
 
         // PUBLIC API: called from MAUI / background logic
@@ -81,7 +78,6 @@ namespace EvergineViewport
                 meshEntity.AddComponent(new MaterialComponent() { Material = material });
             }
 
-            // Ensure the Opaque layer is applied in BOTH cases so depth testing works
             RenderLayerDescription layer = assetsService.Load<RenderLayerDescription>(EvergineContent.RenderLayers.Opaque);
             material.LayerDescription = layer;
             _models[key] = meshEntity;
@@ -152,45 +148,55 @@ namespace EvergineViewport
             if (vertexCount == 0)
                 throw new InvalidOperationException("STL has no vertices.");
 
-            // --- build vertex array ---
-            var vertexData = new VertexPositionNormal[vertexCount];
+            // two-sided geometry: front + back
+            var vertexData = new VertexPositionNormal[vertexCount * 2];
 
             var center = model.Center;
             float invRadius = 1.0f / model.Radius;
 
-            // also track aabb while we loop
             Vector3 min = new(float.MaxValue);
             Vector3 max = new(float.MinValue);
 
-            // Inside BuildMeshFromStl
+            int outIndex = 0;
+
             for (int i = 0; i < vertexCount; i += 3)
             {
                 var v0 = model.Vertices[i];
                 var v1 = model.Vertices[i + 1];
                 var v2 = model.Vertices[i + 2];
 
-                // Calculate Face Normal
-                Vector3 side1 = new Vector3(v1.X - v0.X, v1.Y - v0.Y, v1.Z - v0.Z);
-                Vector3 side2 = new Vector3(v2.X - v0.X, v2.Y - v0.Y, v2.Z - v0.Z);
-                Vector3 normal = Vector3.Cross(side1, side2);
-                normal.Normalize();
-
-                // Calculate final transformed positions
                 Vector3 pos0 = (v0 - center) * invRadius;
                 Vector3 pos1 = (v1 - center) * invRadius;
                 Vector3 pos2 = (v2 - center) * invRadius;
 
-                // UPDATE BOUNDING BOX MIN/MAX
+                Vector3 normal = model.Normals[i];
+                if (normal.LengthSquared() < 1e-8f)
+                {
+                    // front-face winding you want to use
+                    Vector3 side1 = pos2 - pos0;
+                    Vector3 side2 = pos1 - pos0;
+                    normal = Vector3.Cross(side1, side2);
+                    normal.Normalize();
+                }
+                else
+                {
+                    normal.Normalize();
+                }
+
+                // front face
+                vertexData[outIndex++] = new VertexPositionNormal(pos0, normal);
+                vertexData[outIndex++] = new VertexPositionNormal(pos2, normal);
+                vertexData[outIndex++] = new VertexPositionNormal(pos1, normal);
+
+                // back face
+                vertexData[outIndex++] = new VertexPositionNormal(pos0, -normal);
+                vertexData[outIndex++] = new VertexPositionNormal(pos1, -normal);
+                vertexData[outIndex++] = new VertexPositionNormal(pos2, -normal);
+
                 min = Vector3.Min(min, Vector3.Min(pos0, Vector3.Min(pos1, pos2)));
                 max = Vector3.Max(max, Vector3.Max(pos0, Vector3.Max(pos1, pos2)));
-
-                // Assign data
-                vertexData[i] = new VertexPositionNormal(pos0, normal);
-                vertexData[i + 1] = new VertexPositionNormal(pos1, normal);
-                vertexData[i + 2] = new VertexPositionNormal(pos2, normal);
             }
 
-            // --- vertex buffer only (no index buffer) ---
             var vbDesc = new BufferDescription
             {
                 SizeInBytes = (uint)(Unsafe.SizeOf<VertexPositionNormal>() * vertexData.Length),
@@ -198,20 +204,17 @@ namespace EvergineViewport
                 Usage = ResourceUsage.Default
             };
 
-            Evergine.Common.Graphics.Buffer vBuffer = graphicsContext.Factory.CreateBuffer(vertexData, ref vbDesc);
+            Evergine.Common.Graphics.Buffer vBuffer =
+                graphicsContext.Factory.CreateBuffer(vertexData, ref vbDesc);
 
-            // use the whole buffer
             var vertexBuffer = new VertexBuffer(vBuffer, VertexPositionNormal.VertexFormat);
 
-            // non-indexed TriangleList: primitiveCount = vertexCount / 3
-            int primitiveCount = vertexCount / 3;
+            int primitiveCount = vertexData.Length / 3;
 
             Mesh mesh = new Mesh(new[] { vertexBuffer }, PrimitiveTopology.TriangleList, primitiveCount, vertexOffset: 0)
             {
                 BoundingBox = new BoundingBox(min, max)
-
             };
-
 
             return mesh;
         }
@@ -228,9 +231,18 @@ namespace EvergineViewport
                 })
                 .AddComponent(_orbit = new OrbitCameraBehavior
                 {
-                    Target = Vector3.Zero, // temporary, we’ll update from STL
+                    Target = Vector3.Zero,
                     Distance = 4f,
                 });
+
+            var lightEntity = new Entity()
+                .AddComponent(new Transform3D
+                {
+                    Position = new Vector3(0, 0, 0)
+                })
+                .AddComponent(new DirectionalLight());
+
+            cameraEntity.AddChild(lightEntity);
 
             return cameraEntity;
         }

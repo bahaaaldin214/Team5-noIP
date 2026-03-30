@@ -145,6 +145,30 @@ namespace EvergineViewport.MAUI.Services
             return mesh;
         }
 
+        public async Task<int> RunComputeDEA(
+            SessionModel session,
+            double bodyWeight,
+            int gaitProfile,
+            double apSpring,
+            double mlSpring,
+            double maxStep,
+            int maxIterations,
+            double tol,
+            double epsilon)
+        {
+            return await Task.Run(() =>
+                Native.Native_RunPipeline_ComputeDEA(
+                    session.Id,
+                    bodyWeight,
+                    gaitProfile,
+                    apSpring,
+                    mlSpring,
+                    maxStep,
+                    maxIterations,
+                    tol,
+                    epsilon));
+        }
+
         public void UpdateMeshTransform(MeshModel mesh, Matrix4x4 newTransform)
         {
             // Update local model
@@ -167,13 +191,5 @@ namespace EvergineViewport.MAUI.Services
             Native.Native_UpdateTransform(mesh.Id, mat);
         }
 
-        public async Task RunMakePatches(MeshModel mesh)
-        {
-            // Run on background thread to keep UI responsive
-            await Task.Run(() =>
-            {
-                Native.Native_RunPipeline_MakePatches(mesh.Id);
-            });
-        }
     }
 }

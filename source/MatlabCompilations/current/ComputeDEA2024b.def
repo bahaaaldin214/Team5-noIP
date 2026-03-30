@@ -1,0 +1,8 @@
+LIBRARY ComputeDEA2024b
+EXPORTS
+ComputeDEA2024bInitialize
+ComputeDEA2024bInitializeWithHandlers
+ComputeDEA2024bTerminate
+ComputeDEA2024bPrintStackTrace
+mlxComputeDEAUpdated_R2024b
+

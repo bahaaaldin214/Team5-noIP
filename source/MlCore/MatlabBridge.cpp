@@ -57,8 +57,8 @@ bool MatlabBridge::Initialize() {
         return false;
     }
 
-    if (!Run_DEALibInitializeWithHandlers(MyPrintHandler, MyErrorHandler)) {
-        std::cerr << "[MlCore] Error: Run_DEALibInitialize failed." << std::endl;
+    if (!ComputeDEA2024bInitializeWithHandlers(MyPrintHandler, MyErrorHandler)) {
+        std::cerr << "[MlCore] Error: ComputeDEA2024bInitialize failed." << std::endl;
         const char* msg = mclGetLastErrorMessage();
         std::cerr << msg << std::endl;
         return false;
@@ -80,66 +80,77 @@ void MatlabBridge::Terminate() {
     std::lock_guard<std::mutex> lock(_mtx);
     if (isInitialized) {
 #ifdef USE_MATLAB
-        Run_DEALibTerminate();
+        ComputeDEA2024bTerminate();
 #endif
         isInitialized = false;
         std::cout << "[MlCore] MATLAB Runtime Terminated." << std::endl;
 		throw std::runtime_error("MATLAB Runtime terminated. All MATLAB functionality is now disabled.");
     }
 }
-
-void MatlabBridge::MakePatches(const char* filePath) {
+void MatlabBridge::ComputeDEA(
+    const char* directoryModels,
+    const char* fileNameF,
+    const char* fileNameFSB,
+    const char* fileNameFC,
+    const char* fileNameP,
+    const char* fileNamePSB,
+    const char* fileNamePC,
+    double bodyWeight,
+    int gaitProfile,
+    double apSpring,
+    double mlSpring,
+    double maxStep,
+    int maxIterations,
+    double tol,
+    double epsilon)
+{
     std::lock_guard<std::mutex> lock(_mtx);
 
-#ifdef USE_MATLAB
-    if (!isInitialized) {
-        if (!Run_DEALibInitializeWithHandlers(NULL, 0) || !Run_DEALibInitialize()) {
-            std::cerr << "Failed to auto-init MCR." << std::endl;
-            return;
-        }
-        isInitialized = true;
-    }
-
-    try {
-        std::cout << "[MlCore] Calling makePatches_Willey..." << std::endl;
-        mwArray vw = CreateVWStruct(filePath);
-        makePatches_Willey(vw);
-        std::cout << "[MlCore] makePatches_Willey completed." << std::endl;
-    }
-    catch (const mwException& e) {
-        std::cerr << "[MlCore] MATLAB Exception: " << e.what() << std::endl;
-    }
+#ifndef USE_MATLAB
+    throw std::runtime_error("MATLAB functionality is disabled.");
 #else
-    std::cerr << "[MlCore] WARNING: MATLAB is disabled. MakePatches(\"" << filePath << "\") ignored." << std::endl;
-	throw std::runtime_error("MATLAB functionality is disabled. Cannot make patches.");
-#endif
-}
+    if (!isInitialized && !Initialize())
+        throw std::runtime_error("Failed to initialize MATLAB runtime.");
 
-//sample implementation - replace with actual logic as needed
-void MatlabBridge::CalculateNormals(const char* filePath) {
-    std::lock_guard<std::mutex> lock(_mtx);
+    try
+    {
+        mwArray mwDirectoryModels(directoryModels);
+        mwArray mwFileNameF(fileNameF);
+        mwArray mwFileNameFSB(fileNameFSB);
+        mwArray mwFileNameFC(fileNameFC);
+        mwArray mwFileNameP(fileNameP);
+        mwArray mwFileNamePSB(fileNamePSB);
+        mwArray mwFileNamePC(fileNamePC);
+        mwArray mwBodyWeight(bodyWeight);
+        mwArray mwGaitProfile(static_cast<double>(gaitProfile));
+        mwArray mwAPspring(apSpring);
+        mwArray mwMLspring(mlSpring);
+        mwArray mwMaxStep(maxStep);
+        mwArray mwMaxIterations(static_cast<double>(maxIterations));
+        mwArray mwTol(tol);
+        mwArray mwEpsilon(epsilon);
 
-#ifdef USE_MATLAB
-    // Assuming identical initialize logic...
-    if (!isInitialized) {
-        if (!Run_DEALibInitializeWithHandlers(NULL, 0) || !Run_DEALibInitialize()) {
-            std::cerr << "Failed to auto-init MCR." << std::endl;
-            return;
-        }
-        isInitialized = true;
+        ComputeDEAUpdated_R2024b(
+            mwDirectoryModels,
+            mwFileNameF,
+            mwFileNameFSB,
+            mwFileNameFC,
+            mwFileNameP,
+            mwFileNamePSB,
+            mwFileNamePC,
+            mwBodyWeight,
+            mwGaitProfile,
+            mwAPspring,
+            mwMLspring,
+            mwMaxStep,
+            mwMaxIterations,
+            mwTol,
+            mwEpsilon
+        );
     }
-
-    try {
-        std::cout << "[MlCore] Calling CalculateNormals..." << std::endl;
-        mwArray vw = CreateVWStruct(filePath);
-        // Do normal calculation here
-        std::cout << "[MlCore] CalculateNormals completed." << std::endl;
+    catch (const mwException& e)
+    {
+        throw std::runtime_error(e.what());
     }
-    catch (const mwException& e) {
-        std::cerr << "[MlCore] MATLAB Exception: " << e.what() << std::endl;
-    }
-#else
-    std::cerr << "[MlCore] WARNING: MATLAB is disabled. CalculateNormals(\"" << filePath << "\") ignored." << std::endl;
-	throw std::runtime_error("MATLAB functionality is disabled. Cannot calculate normals.");
 #endif
 }
