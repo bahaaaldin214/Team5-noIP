@@ -175,7 +175,8 @@ namespace EvergineViewport.MAUI.Views
         private void OnCancelClicked(object sender, EventArgs e)
         {
             AssignmentResult = null;
-            Close(null); // null signals "user cancelled" to the caller
+            //Close(null); // null signals "user cancelled" to the caller
+            this.CloseAsync(); 
         }
 
         // ── Confirm ──────────────────────────────────────────────────────────
@@ -215,7 +216,8 @@ namespace EvergineViewport.MAUI.Views
 
             // Pass the dictionary back to the caller via Close().
             // MainPage.xaml.cs receives this in: var assignments = popup.AssignmentResult;
-            Close(result);
+            CloseAsync();
+
         }
     }
 }
