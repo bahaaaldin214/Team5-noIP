@@ -107,7 +107,7 @@ namespace EvergineViewport.MAUI.Views
                     TextColor       = Color.FromArgb("#444444"),
                 });
 
-                // Picker populated with all file names
+                // Picker populated with all file names.  ------> Bug: white background makes selection box invisible. Need to update to show selected file name after assigned. <------
                 var picker = new Picker
                 {
                     Title           = "Select STL file…",
