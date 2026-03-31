@@ -1,6 +1,6 @@
 #!/bin/bash
 
-BASE_DIR="/Applications/MATLAB/MATLAB_Runtime"
+BASE_DIR="/Applications/MATLAB_R2025b.app"
 USE_MATLAB_FLAG="-DUSE_MATLAB=ON"
 MATLAB_INC=""
 MATLAB_LIB_DIR=""
