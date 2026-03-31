@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    Popup for Step 0 (Load Surfaces).
+
+    New flow replaces the old multi-file picker + per-file action-sheet with:
+      1. User picks a DIRECTORY (handled in MainPage.xaml.cs before this popup opens).
+      2. This popup shows EVERY required bone category as a labelled row.
+      3. Each row has a Picker (dropdown) listing all .stl files found in the directory.
+      4. User assigns the correct file to each bone, then hits Confirm.
+
+    Layout summary:
+      1. Title "Assign Bone Components"
+      2. Directory path subtitle (set from code-behind)
+      3. Instruction blurb
+      4. Dynamic rows  ← built entirely in code-behind (BuildRows method)
+      5. Error label   ← hidden until the user tries to confirm with nothing assigned
+      6. Cancel / Confirm buttons
+-->
+<toolkit:Popup
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
+    x:Class="EvergineViewport.MAUI.Views.StlDirectoryPickerPopup"
+    CanBeDismissedByTappingOutsideOfPopup="False">
+
+    <Frame
+        BackgroundColor="White"
+        CornerRadius="14"
+        Padding="24"
+        WidthRequest="500"
+        HasShadow="True">
+
+        <ScrollView>
+            <VerticalStackLayout Spacing="16">
+
+                <!-- ══════════════════════════════════════
+                     TITLE
+                ══════════════════════════════════════ -->
+                <Label
+                    Text="Assign Bone Components"
+                    FontSize="22"
+                    FontAttributes="Bold"
+                    TextColor="#222222" />
+
+                <!-- Directory path — filled by code-behind after folder is chosen -->
+                <Label
+                    x:Name="DirectoryLabel"
+                    Text="Directory: —"
+                    FontSize="12"
+                    TextColor="#666666" />
+
+                <BoxView HeightRequest="1" BackgroundColor="#E0E0E0" />
+
+                <!-- ══════════════════════════════════════
+                     INSTRUCTION
+                ══════════════════════════════════════ -->
+                <Label
+                    Text="For each bone category below, select the matching STL file from the directory. Leave any row as 'Not assigned' to skip that bone."
+                    FontSize="13"
+                    TextColor="#888888" />
+
+                <!-- ══════════════════════════════════════
+                     DYNAMIC BONE ROWS
+                     Each row is created programmatically in
+                     StlDirectoryPickerPopup.xaml.cs → BuildRows().
+                     One row per MeshRole (excluding Unknown/Other).
+                     Each row contains:
+                       - Bold bone label
+                       - Picker listing "— Not assigned —" + all .stl file names
+                ══════════════════════════════════════ -->
+                <VerticalStackLayout
+                    x:Name="BoneRowsContainer"
+                    Spacing="10" />
+
+                <!-- ══════════════════════════════════════
+                     ERROR MESSAGE
+                ══════════════════════════════════════ -->
+                <Label
+                    x:Name="ErrorLabel"
+                    Text=""
+                    TextColor="Red"
+                    FontSize="13"
+                    IsVisible="False" />
+
+                <!-- ══════════════════════════════════════
+                     CANCEL / CONFIRM BUTTONS
+                ══════════════════════════════════════ -->
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+
+                    <Button
+                        Grid.Column="0"
+                        Text="Cancel"
+                        Clicked="OnCancelClicked"
+                        BackgroundColor="#AAAAAA"
+                        TextColor="White"
+                        CornerRadius="8" />
+
+                    <Button
+                        Grid.Column="1"
+                        Text="Confirm"
+                        Clicked="OnConfirmClicked"
+                        BackgroundColor="MediumSeaGreen"
+                        TextColor="White"
+                        FontAttributes="Bold"
+                        CornerRadius="8" />
+
+                </Grid>
+
+            </VerticalStackLayout>
+        </ScrollView>
+    </Frame>
+</toolkit:Popup>
