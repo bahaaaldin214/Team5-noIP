@@ -281,7 +281,7 @@ namespace Main
             {
                 string fileName    = System.IO.Path.GetFileName(filePath);
                 string label       = _roleLabelMap.TryGetValue(role, out string? lbl) ? lbl : role.ToString();
-                bool   defaultLeft = fileName.StartsWith("L_", StringComparison.OrdinalIgnoreCase);
+                bool   defaultLeft = fileName.Contains("_L", StringComparison.OrdinalIgnoreCase);
                 string groupName   = $"Lat_{role}";
 
                 LateralityRowsContainer.Add(new Label
