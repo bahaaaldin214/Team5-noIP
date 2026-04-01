@@ -15,7 +15,7 @@
 
 using CommunityToolkit.Maui.Views;
 using EvergineViewport.MAUI.Models;
-
+ 
 namespace EvergineViewport.MAUI.Views
 {
     public partial class StlDirectoryPickerPopup : Popup
@@ -28,14 +28,14 @@ namespace EvergineViewport.MAUI.Views
         //   Value = full absolute path of the assigned STL file
         //
         public Dictionary<MeshRole, string>? AssignmentResult { get; private set; }
-
+ 
         // ── Internal state ───────────────────────────────────────────────────
         private readonly string   _directoryPath;
         private readonly string[] _fileNames;  // just the base names (for display)
-
+ 
         // One entry per bone row; used by OnConfirmClicked to read selections.
         private readonly List<(MeshRole Role, Picker Picker)> _rows = new();
-
+ 
         // ── Required bone categories ─────────────────────────────────────────
         //
         // These are the bones the popup will show a row for.
@@ -51,7 +51,7 @@ namespace EvergineViewport.MAUI.Views
             (MeshRole.OpFemurCart,  "Operative Femur Cartilage"),
             (MeshRole.PaoFragment,  "PAO Fragment"),
         };
-
+ 
         // ── Constructor ──────────────────────────────────────────────────────
         //
         // Called by MainPage.xaml.cs after the folder is picked and scanned.
@@ -61,80 +61,95 @@ namespace EvergineViewport.MAUI.Views
         public StlDirectoryPickerPopup(string directoryPath, IEnumerable<string> stlFilePaths)
         {
             InitializeComponent();
-
+ 
             _directoryPath = directoryPath;
-
+ 
             // Sort file names alphabetically so the picker list is predictable.
             _fileNames = stlFilePaths
                 .Select(p => System.IO.Path.GetFileName(p))
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
-
+ 
             // Show the folder path at the top of the popup.
             DirectoryLabel.Text = $"Directory: {directoryPath}";
-
+ 
             BuildRows();
         }
-
+ 
         // ── BuildRows ────────────────────────────────────────────────────────
         //
         // Creates one visual row for every entry in _boneComponents.
         // Each row looks like:
         //
         //   [Bold label: "Operative Pelvis"]
-        //   [Picker ▼ ]  ← "— Not assigned —" | "L_Pelvis.stl" | "R_Pelvis.stl" | …
+        //   [Picker ▼ ]  ← grey bg when unassigned, light green bg when assigned
         //   ─────────────────────────────────────
+        //
+        // Background color change (grey → green) gives the user clear confirmation
+        // that their selection was registered, fixing the invisible-white-picker issue.
         //
         private void BuildRows()
         {
-            // Build the Picker's option list once (shared across all pickers).
             // Index 0  = "— Not assigned —"  (no file selected)
             // Index 1+ = one file name each
             var options = new List<string> { "— Not assigned —" };
             options.AddRange(_fileNames);
-
+ 
             foreach (var (role, label) in _boneComponents)
             {
-                // ── Row container ────────────────────────────────────────
+                // ── Row container ─────────────────────────────────────────
                 var rowLayout = new VerticalStackLayout { Spacing = 4 };
-
+ 
                 // Bold bone name label
                 rowLayout.Add(new Label
                 {
-                    Text            = label,
-                    FontSize        = 13,
-                    FontAttributes  = FontAttributes.Bold,
-                    TextColor       = Color.FromArgb("#444444"),
+                    Text           = label,
+                    FontSize       = 13,
+                    FontAttributes = FontAttributes.Bold,
+                    TextColor      = Color.FromArgb("#444444"),
                 });
-
-                // Picker populated with all file names.  ------> Bug: white background makes selection box invisible. Need to update to show selected file name after assigned. <------
+ 
+                // ── Picker ────────────────────────────────────────────────
+                // Grey background (#EDEDEC) distinguishes it from the white
+                // popup background so it's obvious it's a tappable control.
+                // Turns light green once a file is selected.
                 var picker = new Picker
                 {
-                    Title           = "Select STL file…",
-                    BackgroundColor = Colors.White,
-                    ItemsSource     = new List<string>(options), // copy so each picker owns its list
+                    Title           = "Select file ▼",
+                    BackgroundColor = Color.FromArgb("#EDEDEC"),
+                    ItemsSource     = new List<string>(options),
                 };
-
-                // Pre-select a file if TryAutoMatch finds a likely candidate.
-                picker.SelectedIndex = TryAutoMatch(role, _fileNames);
-
+ 
+                // Auto-match and apply initial background
+                int autoIndex = TryAutoMatch(role, _fileNames);
+                picker.SelectedIndex  = autoIndex;
+                picker.BackgroundColor = autoIndex > 0
+                    ? Color.FromArgb("#E8F5E9")   // light green — already matched
+                    : Color.FromArgb("#EDEDEC");   // grey — unassigned
+ 
+                // Grey → green when user picks a file; green → grey if cleared
+                picker.SelectedIndexChanged += (s, e) =>
+                {
+                    picker.BackgroundColor = picker.SelectedIndex > 0
+                        ? Color.FromArgb("#E8F5E9")  // light green — assigned
+                        : Color.FromArgb("#EDEDEC");  // grey — unassigned
+                };
+ 
                 rowLayout.Add(picker);
-
-                // Thin horizontal rule between rows for visual separation
+ 
+                // Thin divider between bone rows
                 rowLayout.Add(new BoxView
                 {
-                    HeightRequest    = 1,
-                    BackgroundColor  = Color.FromArgb("#EEEEEE"),
-                    Margin           = new Thickness(0, 6, 0, 0),
+                    HeightRequest   = 1,
+                    BackgroundColor = Color.FromArgb("#EEEEEE"),
+                    Margin          = new Thickness(0, 6, 0, 0),
                 });
-
+ 
                 BoneRowsContainer.Add(rowLayout);
-
-                // Keep a reference so OnConfirmClicked can read the selection.
                 _rows.Add((role, picker));
             }
         }
-
+ 
         // ── TryAutoMatch ─────────────────────────────────────────────────────
         //
         // Scans the file names for keywords associated with the given role.
@@ -160,25 +175,24 @@ namespace EvergineViewport.MAUI.Views
                 MeshRole.PaoFragment  => new[] { "pao", "fragment", "frag" },
                 _                     => Array.Empty<string>(),
             };
-
+ 
             for (int i = 0; i < fileNames.Length; i++)
             {
                 string lower = fileNames[i].ToLowerInvariant();
                 if (keywords.Any(kw => lower.Contains(kw)))
                     return i + 1; // +1 because index 0 is "— Not assigned —"
             }
-
+ 
             return 0; // no match → leave as "Not assigned"
         }
-
+ 
         // ── Cancel ───────────────────────────────────────────────────────────
         private void OnCancelClicked(object sender, EventArgs e)
         {
             AssignmentResult = null;
-            //Close(null); // null signals "user cancelled" to the caller
-            this.CloseAsync(); 
+            Close(null); // null signals "user cancelled" to the caller
         }
-
+ 
         // ── Confirm ──────────────────────────────────────────────────────────
         //
         // Reads every Picker:
@@ -191,7 +205,7 @@ namespace EvergineViewport.MAUI.Views
         {
             var result   = new Dictionary<MeshRole, string>();
             bool anyAssigned = false;
-
+ 
             foreach (var (role, picker) in _rows)
             {
                 if (picker.SelectedIndex > 0) // 0 = "Not assigned"
@@ -202,7 +216,7 @@ namespace EvergineViewport.MAUI.Views
                     anyAssigned     = true;
                 }
             }
-
+ 
             if (!anyAssigned)
             {
                 // Keep the popup open and show a red message.
@@ -210,14 +224,12 @@ namespace EvergineViewport.MAUI.Views
                 ErrorLabel.IsVisible = true;
                 return;
             }
-
+ 
             ErrorLabel.IsVisible = false;
             AssignmentResult     = result;
-
+ 
             // Pass the dictionary back to the caller via Close().
             // MainPage.xaml.cs receives this in: var assignments = popup.AssignmentResult;
-            CloseAsync();
-
         }
     }
 }
