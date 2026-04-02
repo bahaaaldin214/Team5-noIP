@@ -119,6 +119,7 @@
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
                     HorizontalOptions="Fill"
+                    Clicked="OnCartProjClicked"    
                     IsVisible="False" />
 
                 <Button x:Name="PelvisAlign"
