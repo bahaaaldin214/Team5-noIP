@@ -42,7 +42,7 @@ public partial class VarInputPopup : Popup
     private async void OnCancelClicked(object sender, EventArgs e)
     {
         InputResult = null;  // null = "user cancelled"
-        
+
         // Close the popup
         await CloseAsync();
     }
