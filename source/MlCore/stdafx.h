@@ -32,13 +32,19 @@
 #endif
 
 #ifndef LIB_MLCORE_C_API
-#ifdef _WIN32
-#ifdef MLCORE_EXPORTS
-#define LIB_MLCORE_C_API __declspec(dllexport)
-#else
-#define LIB_MLCORE_C_API __declspec(dllimport)
-#endif
-#else
-#define LIB_MLCORE_C_API
-#endif
+    #if defined(_WIN32) || defined(__CYGWIN__)
+        // Windows
+        #ifdef MLCORE_EXPORTS
+            #define LIB_MLCORE_C_API __declspec(dllexport)
+        #else
+            #define LIB_MLCORE_C_API __declspec(dllimport)
+        #endif
+    #else
+        // Mac / Linux (GCC & Clang)
+        #ifdef MLCORE_EXPORTS
+            #define LIB_MLCORE_C_API __attribute__((visibility("default")))
+        #else
+            #define LIB_MLCORE_C_API
+        #endif
+    #endif
 #endif

@@ -2,6 +2,24 @@
 
 #define CP_API extern "C" __declspec(dllexport)
 
+
+    #if defined(_WIN32) || defined(__CYGWIN__)
+        // Windows
+        #ifdef MLCORE_EXPORTS
+            #define CP_API __declspec(dllexport)
+        #else
+            #define CP_API __declspec(dllimport)
+        #endif
+    #else
+        // Mac / Linux (GCC & Clang)
+        #ifdef MLCORE_EXPORTS
+            #define CP_API __attribute__((visibility("default")))
+        #else
+            #define CP_API
+        #endif
+    #endif
+
+
 // Data Management API
 CP_API int Native_CreatePatient(const char* name, const char* mrn);
 CP_API int Native_CreateSession(int patientId, const char* name);
