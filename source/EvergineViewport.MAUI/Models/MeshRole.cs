@@ -9,25 +9,17 @@ namespace EvergineViewport.MAUI.Models
     ///
     /// Role              | Anatomy
     /// ------------------|----------------------------------------
-    /// OpPelvis          | Operative-side pelvis bone
-    /// OpFemur           | Operative-side femur bone
-    /// ContraPelvis      | Contra-lateral (non-op) pelvis
-    /// ContraFemur       | Contra-lateral femur
-    /// OpPelvisCart      | Operative pelvis articular cartilage
-    /// OpFemurCart       | Operative femur articular cartilage
-    /// PaoFragment       | Isolated PAO osteotomy fragment
+    /// PelvisSubchon     | Subchondral portion of pelvis
+    /// FemurSubchon      | Subchondral portion of femur
+    /// RegionalSubchon   | Subchondral regional bone
     /// Other             | Any mesh that doesn't fit above (always shown)
     /// </summary>
     public enum MeshRole
     {
-        Unknown      = 0,
-        OpPelvis     = 1,
-        OpFemur      = 2,
-        ContraPelvis = 3,
-        ContraFemur  = 4,
-        OpPelvisCart = 5,
-        OpFemurCart  = 6,
-        PaoFragment  = 7,
-        Other        = 8,
+        Unknown         = 0,
+        PelvisSubchon   = 1,
+        FemurSubchon    = 2,
+        RegionalSubchon = 3,
+        Other           = 4,
     }
 }
