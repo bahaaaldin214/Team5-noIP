@@ -39,33 +39,17 @@ namespace EvergineViewport.MAUI.Views
 
         private static readonly List<RoleDefinition> RoleDefinitions = new()
         {
-            new RoleDefinition(MeshRole.OpPelvis, "Operative Pelvis", 
+            new RoleDefinition(MeshRole.PelvisSubchon, "Pelvic Subchondral Bone", 
                 required: new[] { "pelvis" }, 
-                excluded: new[] { "contra", "cart", "subchondral", "pao" }),
+                excluded: new[] { "contra", "cart", "pao" }),
                 
-            new RoleDefinition(MeshRole.OpFemur, "Operative Femur", 
+            new RoleDefinition(MeshRole.FemurSubchon, "Femoral Subchondral Bone", 
                 required: new[] { "femur" }, 
-                excluded: new[] { "contra", "cart", "subchondral", "neck" }),
+                excluded: new[] { "contra", "cart", "neck" }),
                 
-            new RoleDefinition(MeshRole.ContraPelvis, "Contra-lateral Pelvis", 
-                required: new[] { "pelvis", "contra" }, 
-                excluded: new[] { "cart", "subchondral", "pao" }),
-                
-            new RoleDefinition(MeshRole.ContraFemur, "Contra-lateral Femur", 
-                required: new[] { "femur", "contra" }, 
-                excluded: new[] { "cart", "subchondral", "neck" }),
-                
-            new RoleDefinition(MeshRole.OpPelvisCart, "Operative Pelvis Cartilage", 
-                required: new[] { "pelvis", "cart" }, 
-                excluded: new[] { "contra" }),
-                
-            new RoleDefinition(MeshRole.OpFemurCart, "Operative Femur Cartilage", 
-                required: new[] { "femur", "cart" }, 
-                excluded: new[] { "contra" }),
-                
-            new RoleDefinition(MeshRole.PaoFragment, "PAO Fragment", 
-                required: new[] { "pao" }, 
-                excluded: Array.Empty<string>())
+            new RoleDefinition(MeshRole.RegionalSubchon, "Regional Subchondral Bone", 
+                required: new[] { "regional" }, 
+                excluded: new[] { "cart", "pao" })
         };
 
         public StlDirectoryPickerPopup(string directoryPath, IEnumerable<string> stlFilePaths)
