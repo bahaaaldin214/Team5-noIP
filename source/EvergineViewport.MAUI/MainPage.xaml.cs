@@ -512,7 +512,9 @@ namespace Main
 
         /// <summary>
         /// Jump to a specific pipeline step.
-        /// Builds the dynamic rows for Steps 1 and 2 before showing them.
+        /// Builds the dynamic rows for Steps 1 and 2 before showing them,
+        /// and updates the 3D viewer to show only the meshes relevant to
+        /// that step (defined in <see cref="_stepVisibility"/>).
         /// </summary>
         public void AdvanceToStep(int targetStep)
         {
@@ -529,6 +531,7 @@ namespace Main
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
+                // ── UI: show only the current step's button/panel ─────────
                 // Build dynamic rows just before the step becomes visible,
                 // so they always reflect the current set of loaded bones.
                 if (targetStep == 1) BuildLateralityRows();
@@ -537,36 +540,54 @@ namespace Main
                 for (int i = 0; i < pipelineSteps.Length; i++)
                     pipelineSteps[i].IsVisible = false;
                 pipelineSteps[targetStep].IsVisible = true;
+
+                // ── 3D Viewer: show only meshes relevant to this step ─────
+                // UpdateViewerVisibility is called here (inside the same
+                // dispatch as the UI update) so both changes happen together.
+                try { UpdateViewerVisibility(targetStep); }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Viewer] Visibility update failed at step {targetStep}: {ex.Message}");
+                }
             });
 
-            Console.WriteLine($"Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
-
-            try { UpdateViewerVisibility(currentStep); }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Viewer] Visibility update failed at step {currentStep}: {ex.Message}");
-            }
+            Console.WriteLine($"[Pipeline] Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
         }
 
         private void UpdateViewerVisibility(int step)
         {
-            if (evergineApplication?.ViewerScene == null) return;
+            if (evergineApplication?.ViewerScene == null)
+            {
+                Console.WriteLine("[Viewer] Scene not ready — skipping visibility update.");
+                return;
+            }
+
             if (step < 0 || step >= _stepVisibility.Length)
             {
+                Console.WriteLine($"[Viewer] Step {step} out of range — showing all models.");
                 evergineApplication.ViewerScene.ShowOnlyModels(null);
                 return;
             }
 
             MeshRole[]? rolesForStep = _stepVisibility[step];
+
             if (rolesForStep == null)
             {
+                // null entry means "show everything loaded"
+                Console.WriteLine($"[Viewer] Step {step} — showing ALL loaded models.");
                 evergineApplication.ViewerScene.ShowOnlyModels(null);
                 return;
             }
 
-            IEnumerable<string> keysToShow = rolesForStep
+            // Resolve role names to the Evergine keys that were registered
+            // when each STL was loaded (key == role.ToString()).
+            // Roles not yet loaded are silently skipped.
+            var keysToShow = rolesForStep
                 .Where(role => _roleToKey.ContainsKey(role))
-                .Select(role => _roleToKey[role]);
+                .Select(role => _roleToKey[role])
+                .ToList();
+
+            Console.WriteLine($"[Viewer] Step {step} — showing: [{string.Join(", ", keysToShow)}]");
 
             evergineApplication.ViewerScene.ShowOnlyModels(keysToShow);
         }
