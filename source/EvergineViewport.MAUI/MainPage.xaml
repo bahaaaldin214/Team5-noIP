@@ -130,7 +130,7 @@
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
                     HorizontalOptions="Fill"
-                    Clicked="OnCartProjClicked"    
+                    Clicked="OnCartProjClicked"
                     IsVisible="False" />
 
                 <Button x:Name="PelvisAlign"
@@ -138,6 +138,7 @@
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
                     HorizontalOptions="Fill"
+                    Clicked="OnPelvisAlignClicked"
                     IsVisible="False" />
 
                 <Button x:Name="FemurAlign"
@@ -145,6 +146,7 @@
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
                     HorizontalOptions="Fill"
+                    Clicked="OnFemurAlignClicked"
                     IsVisible="False" />
 
                 <Button x:Name="CutPao"
@@ -152,6 +154,7 @@
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
                     HorizontalOptions="Fill"
+                    Clicked="OnCutPaoClicked"
                     IsVisible="False" />
 
                 <Button x:Name="CalcOverexpose"
@@ -159,6 +162,7 @@
                     BackgroundColor="MediumSeaGreen"
                     TextColor="White"
                     HorizontalOptions="Fill"
+                    Clicked="OnCalcOverexposeClicked"
                     IsVisible="False" />
 
                 <Button x:Name="RegionalContact"
@@ -166,6 +170,7 @@
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
                     HorizontalOptions="Fill"
+                    Clicked="OnRegionalContactClicked"
                     IsVisible="False" />
 
                 <Button x:Name="RunDea"
