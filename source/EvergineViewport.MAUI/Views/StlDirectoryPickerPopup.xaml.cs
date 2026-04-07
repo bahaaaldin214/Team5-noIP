@@ -106,7 +106,7 @@ namespace EvergineViewport.MAUI.Views
                     Text           = label,
                     FontSize       = 13,
                     FontAttributes = FontAttributes.Bold,
-                    TextColor      = Color.FromArgb("#444444"),
+                    TextColor      = Color.FromArgb("#0d0d0d"),
                 });
  
                 // ── Picker ────────────────────────────────────────────────
@@ -116,7 +116,7 @@ namespace EvergineViewport.MAUI.Views
                 var picker = new Picker
                 {
                     Title           = "Select file ▼",
-                    BackgroundColor = Color.FromArgb("#EDEDEC"),
+                    BackgroundColor = Color.FromArgb("#ededecba"),
                     ItemsSource     = new List<string>(options),
                 };
  
@@ -124,15 +124,15 @@ namespace EvergineViewport.MAUI.Views
                 int autoIndex = TryAutoMatch(role, _fileNames);
                 picker.SelectedIndex  = autoIndex;
                 picker.BackgroundColor = autoIndex > 0
-                    ? Color.FromArgb("#E8F5E9")   // light green — already matched
-                    : Color.FromArgb("#EDEDEC");   // grey — unassigned
+                    ? Color.FromArgb("#baffc0")   // light green — already matched
+                    : Color.FromArgb("#ededecba");   // grey — unassigned
  
                 // Grey → green when user picks a file; green → grey if cleared
                 picker.SelectedIndexChanged += (s, e) =>
                 {
                     picker.BackgroundColor = picker.SelectedIndex > 0
-                        ? Color.FromArgb("#E8F5E9")  // light green — assigned
-                        : Color.FromArgb("#EDEDEC");  // grey — unassigned
+                        ? Color.FromArgb("#67df71")  // light green — assigned
+                        : Color.FromArgb("#ededecba");  // grey — unassigned
                 };
  
                 rowLayout.Add(picker);
@@ -141,7 +141,7 @@ namespace EvergineViewport.MAUI.Views
                 rowLayout.Add(new BoxView
                 {
                     HeightRequest   = 1,
-                    BackgroundColor = Color.FromArgb("#EEEEEE"),
+                    BackgroundColor = Color.FromArgb("#5b5b5b"),
                     Margin          = new Thickness(0, 6, 0, 0),
                 });
  
