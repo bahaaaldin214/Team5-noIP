@@ -1,6 +1,5 @@
 #pragma once
 
-#define CP_API extern "C" __declspec(dllexport)
 
 
     #if defined(_WIN32) || defined(__CYGWIN__)

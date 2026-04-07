@@ -409,6 +409,9 @@ namespace Main
             OnStepCompleted(true);
         }
 
+
+        private void OnCartProjClicked(object sender, EventArgs e){ OnStepCompleted(true);}
+
         // ── Misc handlers (unchanged) ────────────────────────────────────
         private void OnRemoveStlClicked(object sender, EventArgs e) { OnStepCompleted(true); }
         private void OnCartProjClicked(object sender, EventArgs e) { OnStepCompleted(true); }
