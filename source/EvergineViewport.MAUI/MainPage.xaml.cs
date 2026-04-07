@@ -412,12 +412,69 @@ namespace Main
             OnStepCompleted(true);
         }
 
-        // ── Misc handlers (unchanged) ────────────────────────────────────
+        // ════════════════════════════════════════════════════════════════
+        //  STEPS 3–6, 8–9 — DUMMY HANDLERS (stub until MATLAB bridge ready)
+        //
+        //  Each handler prints a console message so you can confirm the
+        //  button was reached, then immediately advances the pipeline.
+        //  Replace Console.WriteLine + OnStepCompleted with the real
+        //  MATLAB call when the bridge is ready.
+        // ════════════════════════════════════════════════════════════════
+
+        // Step 3 — Cartilage Projection
+        private void OnCartProjClicked(object sender, EventArgs e)
+        {
+            Console.WriteLine("[STUB] Step 3: Cartilage Projection clicked — advancing to next step.");
+            // TODO: await PatientManager.Instance.RunCartilageProjection();
+            OnStepCompleted(true);
+        }
+
+        // Step 4 — Pelvis Alignment
+        private void OnPelvisAlignClicked(object sender, EventArgs e)
+        {
+            Console.WriteLine("[STUB] Step 4: Pelvis Alignment clicked — advancing to next step.");
+            // TODO: await PatientManager.Instance.RunPelvisAlignment();
+            OnStepCompleted(true);
+        }
+
+        // Step 5 — Femur Alignment
+        private void OnFemurAlignClicked(object sender, EventArgs e)
+        {
+            Console.WriteLine("[STUB] Step 5: Femur Alignment clicked — advancing to next step.");
+            // TODO: await PatientManager.Instance.RunFemurAlignment();
+            OnStepCompleted(true);
+        }
+
+        // Step 6 — Cut PAO Fragment
+        private void OnCutPaoClicked(object sender, EventArgs e)
+        {
+            Console.WriteLine("[STUB] Step 6: Cut PAO Fragment clicked — advancing to next step.");
+            // TODO: await PatientManager.Instance.RunCutPAO();
+            OnStepCompleted(true);
+        }
+
+        // Step 8 — Calculate Overexposures
+        private void OnCalcOverexposeClicked(object sender, EventArgs e)
+        {
+            Console.WriteLine("[STUB] Step 8: Calculate Overexposures clicked — advancing to next step.");
+            // TODO: await PatientManager.Instance.RunCalcOverexposures();
+            OnStepCompleted(true);
+        }
+
+        // Step 9 — Regional Contact Stresses
+        private void OnRegionalContactClicked(object sender, EventArgs e)
+        {
+            Console.WriteLine("[STUB] Step 9: Regional Contact Stresses clicked — pipeline complete.");
+            // TODO: await PatientManager.Instance.RunRegionalContactStresses();
+            OnStepCompleted(true);
+        }
+
+        // ── Misc handlers  ────────────────────────────────────
         private void OnRemoveStlClicked(object sender, EventArgs e)     { }
         private void OnRunProcessingClicked(object sender, EventArgs e) { Console.WriteLine("Run Processing Clicked"); }
         private void OnResetViewClicked(object sender, EventArgs e)     { Console.WriteLine("Reset View Clicked"); }
 
-        // ── Run DEA (unchanged) ──────────────────────────────────────────
+        // ── Run DEA ──────────────────────────────────────────
         private async void OnRunDEAClicked(object sender, EventArgs e)
         {
             var popup = new VarInputPopup();
