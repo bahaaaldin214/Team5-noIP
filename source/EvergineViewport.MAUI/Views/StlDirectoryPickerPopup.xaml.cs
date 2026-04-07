@@ -179,17 +179,12 @@ namespace EvergineViewport.MAUI.Views
         }
  
         // ── Cancel ───────────────────────────────────────────────────────────
-<<<<<<< HEAD
+
         private async void OnCancelClicked(object sender, EventArgs e)
         {
             AssignmentResult = null;
             await CloseAsync(); // null signals "user cancelled" to the caller
-=======
-        private void OnCancelClicked(object sender, EventArgs e)
-        {
-            AssignmentResult = null;
-            Close(null); // null signals "user cancelled" to the caller
->>>>>>> d8054c5d3adfb2f1dba5a6e38e3322ee7d35002c
+
         }
  
         // ── Confirm ──────────────────────────────────────────────────────────
@@ -200,11 +195,8 @@ namespace EvergineViewport.MAUI.Views
         //
         // Validation: at least one bone must be assigned before we close.
         //
-<<<<<<< HEAD
+
         private async void OnConfirmClicked(object sender, EventArgs e)
-=======
-        private void OnConfirmClicked(object sender, EventArgs e)
->>>>>>> d8054c5d3adfb2f1dba5a6e38e3322ee7d35002c
         {
             var result   = new Dictionary<MeshRole, string>();
             bool anyAssigned = false;
@@ -230,10 +222,7 @@ namespace EvergineViewport.MAUI.Views
  
             ErrorLabel.IsVisible = false;
             AssignmentResult     = result;
-<<<<<<< HEAD
             await CloseAsync();
-=======
->>>>>>> d8054c5d3adfb2f1dba5a6e38e3322ee7d35002c
  
             // Pass the dictionary back to the caller via Close().
             // MainPage.xaml.cs receives this in: var assignments = popup.AssignmentResult;

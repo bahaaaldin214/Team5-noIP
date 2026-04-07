@@ -320,7 +320,7 @@ namespace Main
                 Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
             }
 
-            if (_roleLaterality.TryGetValue(MeshRole.OpPelvis, out bool opLeft))
+            if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
                 IsLeftSide = opLeft;
             else if (_roleLaterality.Values.Any())
                 IsLeftSide = _roleLaterality.Values.First();
@@ -399,7 +399,7 @@ namespace Main
 
             // Derive the global IsPostOp flag from the operative pelvis entry.
             // Fallback: first loaded bone. Kept for MATLAB bridge compatibility.
-            if (_rolePrePostOp.TryGetValue(MeshRole.OpPelvis, out bool opPostOp))
+            if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
                 IsPostOp = opPostOp;
             else if (_rolePrePostOp.Values.Any())
                 IsPostOp = _rolePrePostOp.Values.First();
