@@ -1,6 +1,7 @@
 using CommunityToolkit.Maui;       // ShowPopupAsync extension method (PopupExtensions)
 using CommunityToolkit.Maui.Views; // Popup base class
 using CommunityToolkit.Maui.Extensions;
+using CommunityToolkit.Maui.Storage;    // FilePicker
 using EvergineViewport;
 using EvergineViewport.MAUI.Models;
 using EvergineViewport.MAUI.Services;
@@ -28,17 +29,25 @@ namespace Main
         //
         private readonly Dictionary<MeshRole, string> _roleToKey = new();
 
+        private readonly Dictionary<MeshRole, string> _roleToFilePath = new();
+
         // ── Patient Session Flags ─────────────────────────────────────────
-        //
-        // Stored when the user picks from the Laterality and PrePostOp
-        // pickers. Eventually passed to PatientManager / C++ backend so
-        // the MATLAB pipeline knows which side and which visit to process.
-        //
-        // false = Right (default),  true = Left
+        // IsLeftSide / IsPostOp are kept as public bools for MATLAB bridge compat.
+        // They are now derived from the per-bone dictionaries below.
+
         public bool IsLeftSide { get; private set; } = false;
         // false = Pre-Op (default), true = Post-Op
         public bool IsPostOp   { get; private set; } = false;
 
+        // Per-bone results (true = Left / true = Post-Op)
+        private Dictionary<MeshRole, bool> _roleLaterality = new();
+        private Dictionary<MeshRole, bool> _rolePrePostOp  = new();
+
+        // Dynamic radio rows — filled by Build*Rows() and read at Confirm time
+        private readonly List<(MeshRole Role, RadioButton LeftRadio)>   _lateralityRadioRows = new();
+        private readonly List<(MeshRole Role, RadioButton PostOpRadio)> _prePostOpRadioRows  = new();
+
+        // ── Role label helpers ────────────────────────────────────────────
         private static readonly (MeshRole Role, string Label)[] _roleLabels =
         {
             (MeshRole.OpPelvis,     "Operative Pelvis"),
@@ -50,6 +59,11 @@ namespace Main
             (MeshRole.PaoFragment,  "PAO Fragment"),
             (MeshRole.Other,        "Other / Unknown"),
         };
+
+        private static readonly Dictionary<MeshRole, string> _roleLabelMap =
+            _roleLabels
+                .Where(r => r.Role != MeshRole.Other && r.Role != MeshRole.Unknown)
+                .ToDictionary(r => r.Role, r => r.Label);
 
         // ── Per-Step Viewer Visibility Map ────────────────────────────────
         //
@@ -140,14 +154,11 @@ namespace Main
             };
 
             // Start at step 0 — only PickStl is visible (set in XAML).
-            currentStep = 0;
-
-            this.evergineApplication = new MyApplication();
-            this.evergineView.Application = this.evergineApplication;
-
-            _viewModel = viewModel;
-
-            BindingContext = _viewModel;
+            currentStep                    = 0;
+            this.evergineApplication       = new MyApplication();
+            this.evergineView.Application  = this.evergineApplication;
+            _viewModel                     = viewModel;
+            BindingContext                 = _viewModel;
         }
 
 
@@ -156,217 +167,265 @@ namespace Main
             // Scene is created, we can reopen "unsaved/autosave" changes here
         }
 
-        // ── STL Loading ───────────────────────────────────────────────────
-        //
-        // Flow when the user clicks "Load Surfaces":
-        //
-        //  1. If no patient exists yet, ask for a patient name so all
-        //     files loaded in this session are grouped together.
-        //  2. Show the file picker (multiple files allowed).
-        //  3. For each selected file, ask the user which anatomical part
-        //     it represents (MeshRole). This is what lets the pipeline
-        //     know which mesh to show at each step.
-        //  4. Register the mesh with PatientManager (data/processing layer)
-        //     AND with HipViewerScene (rendering layer) under the same key.
-        //  5. Refresh the viewer so only the meshes for the current step
-        //     are shown.
-        //
+        // ════════════════════════════════════════════════════════════════
+        //  STEP 0 — LOAD SURFACES
+        // ════════════════════════════════════════════════════════════════
 
         private async void OnPickStlClicked(object sender, EventArgs e)
         {
             try
             {
-                // ── Step 1: ensure there is an active patient ─────────────
-                //
-                // If PatientManager doesn't have an active patient yet we ask
-                // for a name so every STL loaded this session belongs to one
-                // patient record (patient grouping).
-                //
+                // ── Require a patient name before anything is loaded ──────
                 if (PatientManager.Instance.ActivePatient == null)
                 {
                     string patientName = await DisplayPromptAsync(
                         title:       "New Patient",
                         message:     "Enter a name or ID for this patient:",
                         accept:      "OK",
-                        cancel:      "Skip",
+                        cancel:      "Cancel",
                         placeholder: "e.g. Patient_001");
 
-                    // If the user typed something, create the patient record.
-                    // If they hit Skip, we still continue — meshes just won't
-                    // be associated with a named patient this session.
-                    if (!string.IsNullOrWhiteSpace(patientName))
+                    if (string.IsNullOrWhiteSpace(patientName))
                     {
-                        // CreatePatient also calls Native_CreatePatient on the
-                        // C++ side. On Mac that DLL isn't present so it will
-                        // throw — we catch and log so loading can still proceed.
-                        try
-                        {
-                            PatientManager.Instance.CreatePatient(patientName, mrn: "");
-                        }
-                        catch (Exception ex)
-                        {
-                            Console.WriteLine($"[PatientManager] Native call failed (expected on Mac): {ex.Message}");
-                        }
+                        await DisplayAlert(
+                            "Patient Required",
+                            "A patient name is required before loading surfaces. " +
+                            "All loaded files are tied to this patient record.",
+                            "OK");
+                        return;
+                    }
+
+                    try
+                    {
+                        PatientManager.Instance.CreatePatient(patientName, mrn: "");
+                        Console.WriteLine($"[Patient] Created patient: {patientName}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[PatientManager] Native call failed (expected on Mac): {ex.Message}");
                     }
                 }
 
-                // ── Step 2: open the file picker ──────────────────────────
-                var stlFileType = new FilePickerFileType(
-                    new Dictionary<DevicePlatform, IEnumerable<string>>
-                    {
-                        { DevicePlatform.WinUI, new[] { ".stl" } },
-                        { DevicePlatform.macOS, new[] { "stl"  } },
-                    });
+                // ── Folder picker ─────────────────────────────────────────
+                var folderResult = await FolderPicker.Default.PickAsync(CancellationToken.None);
+                if (!folderResult.IsSuccessful) return;
 
-                var options = new PickOptions
+                string directoryPath = folderResult.Folder.Path;
+
+                // ── Scan for .stl files ───────────────────────────────────
+                string[] stlFiles = Directory.GetFiles(
+                    directoryPath, "*.stl", SearchOption.TopDirectoryOnly);
+
+                if (stlFiles.Length == 0)
                 {
-                    PickerTitle = "Select one or more STL surface files",
-                    FileTypes   = stlFileType,
-                };
-
-                var results = await FilePicker.Default.PickMultipleAsync(options);
-                if (results == null) return;
-
-                // ── Step 3 & 4: assign a role to each file, then load it ──
-                foreach (var result in results)
-                {
-                    // Build the label list for the action sheet.
-                    // Each entry shows the label; we'll look up the role by index.
-                    string[] labels = _roleLabels.Select(r => r.Label).ToArray();
-
-                    string chosen = await DisplayActionSheet(
-                        title:       $"What is '{result.FileName}'?",
-                        cancel:      "Skip this file",
-                        destruction: null,
-                        buttons:     labels);
-
-                    if (chosen == "Skip this file" || chosen == null)
-                    {
-                        Console.WriteLine($"Skipped: {result.FileName}");
-                        continue;
-                    }
-
-                    // Find the MeshRole that matches the chosen label.
-                    var match = _roleLabels.FirstOrDefault(r => r.Label == chosen);
-                    MeshRole role = match.Role; // defaults to MeshRole.Unknown (0) if not found
-
-                    await LoadStlWithRoleAsync(result.FullPath, role);
+                    await DisplayAlert(
+                        "No STL Files Found",
+                        "The selected folder contains no .stl files.\n" +
+                        "Please choose the folder that holds the patient surface files.",
+                        "OK");
+                    return;
                 }
 
-                // ── Step 5: advance the pipeline ─────────────────────────
-                // At least one file was loaded — step 0 is complete.
-                // This hides the Load Surfaces button and shows Laterality.
+                // ── Bone assignment popup ─────────────────────────────────
+                var assignmentPopup = new StlDirectoryPickerPopup(directoryPath, stlFiles);
+                await this.ShowPopupAsync(assignmentPopup);
+
+                var assignments = assignmentPopup.AssignmentResult;
+                if (assignments == null || assignments.Count == 0) return;
+
+                // ── Load each assigned file ───────────────────────────────
+                foreach (var (role, filePath) in assignments)
+                {
+                    await LoadStlWithRoleAsync(filePath, role);
+                    _roleToFilePath[role] = filePath; // saved for Steps 1 & 2
+                }
+
                 if (_roleToKey.Count > 0)
                     OnStepCompleted(true);
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading STL: {ex.Message}");
+                Console.WriteLine($"Error loading STL directory: {ex.Message}");
             }
         }
 
-        /// <summary>
-        /// Registers a single STL file with both the rendering layer
-        /// (HipViewerScene) and the data layer (PatientManager), using
-        /// the role name as a consistent shared key.
-        ///
-        /// If a mesh with the same role was loaded before it is replaced,
-        /// so re-loading an updated file works naturally.
-        /// </summary>
         private async Task LoadStlWithRoleAsync(string path, MeshRole role)
         {
-            // Use the role name as the key (e.g. "OpPelvis").
             string key = role.ToString();
-
-            // ── Role registry ─────────────────────────────────────────────
-            // Register the role FIRST, before anything that could throw.
-            // This is what OnPickStlClicked checks to decide whether to
-            // advance the pipeline — it must be set regardless of whether
-            // Evergine succeeds.
             _roleToKey[role] = key;
-            Console.WriteLine($"Registered {role} -> key '{key}' from {System.IO.Path.GetFileName(path)}");
+            Console.WriteLine($"Registered {role} -> '{key}' from {System.IO.Path.GetFileName(path)}");
 
-            // ── Rendering layer ───────────────────────────────────────────
-            // Evergine rendering is best-effort — if it fails the pipeline
-            // still advances. The 3D viewer just won't show that mesh.
-            try
-            {
-                evergineApplication.ViewerScene.AddOrUpdateModel(key, path);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Evergine] Failed to render '{path}': {ex.Message}");
-            }
+            try { evergineApplication.ViewerScene.AddOrUpdateModel(key, path); }
+            catch (Exception ex) { Console.WriteLine($"[Evergine] Failed to render '{path}': {ex.Message}"); }
 
-            // ── Data layer (PatientManager) ───────────────────────────────
-            // Register the mesh so C++ and MATLAB know about it.
-            // This call requires the C++ DLL (Windows only), so wrap in try/catch.
-            try
-            {
-                PatientManager.Instance.ImportMesh(name: key, filePath: path);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[PatientManager] ImportMesh failed (expected on Mac): {ex.Message}");
-            }
+            try { PatientManager.Instance.ImportMesh(name: key, filePath: path); }
+            catch (Exception ex) { Console.WriteLine($"[PatientManager] ImportMesh failed (expected on Mac): {ex.Message}"); }
 
-            await Task.CompletedTask; // kept async in case we add awaitable work later
+            await Task.CompletedTask;
         }
 
-        // ── Laterality Radio Buttons ─────────────────────────────────────
-        // No CheckedChanged handler needed — we just read the radio button
-        // state when the user clicks Confirm. Default is Right (IsChecked
-        // set in XAML), so the user can skip straight to Confirm if right
-        // side is correct.
+        // ════════════════════════════════════════════════════════════════
+        //  STEP 1 — LATERALITY  (per-bone, inline)
+        // ════════════════════════════════════════════════════════════════
+        //
+        //  Auto-detect: filename starts with "L_" → Left pre-checked.
+        //  Everything else → Right pre-checked.
+        //  User reviews and clicks "Confirm Side".
+
+        private void BuildLateralityRows()
+        {
+            LateralityRowsContainer.Children.Clear();
+            _lateralityRadioRows.Clear();
+
+            foreach (var (role, filePath) in _roleToFilePath)
+            {
+                string fileName    = System.IO.Path.GetFileName(filePath);
+                string label       = _roleLabelMap.TryGetValue(role, out string? lbl) ? lbl : role.ToString();
+                bool   defaultLeft = fileName.Contains("_L", StringComparison.OrdinalIgnoreCase);
+                string groupName   = $"Lat_{role}";
+
+                LateralityRowsContainer.Add(new Label
+                {
+                    Text = label, FontSize = 13, FontAttributes = FontAttributes.Bold,
+                    TextColor = Color.FromArgb("#333333"),
+                });
+                LateralityRowsContainer.Add(new Label
+                {
+                    Text = $"File: {fileName}", FontSize = 11,
+                    TextColor = Color.FromArgb("#999999"),
+                });
+
+                var rightRadio = new RadioButton { Content = "Right", GroupName = groupName, IsChecked = !defaultLeft };
+                var leftRadio  = new RadioButton { Content = "Left",  GroupName = groupName, IsChecked =  defaultLeft };
+
+                LateralityRowsContainer.Add(new HorizontalStackLayout
+                {
+                    Spacing = 20, HorizontalOptions = LayoutOptions.Start,
+                    Children = { rightRadio, leftRadio },
+                });
+                LateralityRowsContainer.Add(new BoxView
+                {
+                    HeightRequest = 1, BackgroundColor = Color.FromArgb("#EEEEEE"),
+                    Margin = new Thickness(0, 4, 0, 2),
+                });
+
+                _lateralityRadioRows.Add((role, leftRadio));
+            }
+        }
+
         private void OnLateralityConfirmed(object sender, EventArgs e)
         {
-            IsLeftSide = LateralityLeft.IsChecked; // true = Left, false = Right
-            Console.WriteLine($"Laterality confirmed: {(IsLeftSide ? "Left" : "Right")}");
-            // TODO: PatientManager.Instance.SetLaterality(IsLeftSide);
+            _roleLaterality = new Dictionary<MeshRole, bool>();
+
+            foreach (var (role, leftRadio) in _lateralityRadioRows)
+            {
+                _roleLaterality[role] = leftRadio.IsChecked;
+                Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
+            }
+
+            if (_roleLaterality.TryGetValue(MeshRole.OpPelvis, out bool opLeft))
+                IsLeftSide = opLeft;
+            else if (_roleLaterality.Values.Any())
+                IsLeftSide = _roleLaterality.Values.First();
+
+            Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
+            // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
             OnStepCompleted(true);
         }
 
-        // ── Pre/Post Op Radio Buttons ────────────────────────────────────
-        // Same pattern — default is Pre-Op, user can confirm without changing.
+        // ════════════════════════════════════════════════════════════════
+        //  STEP 2 — PRE / POST OP  (per-bone, inline — mirrors Laterality)
+        // ════════════════════════════════════════════════════════════════
+        //
+        //  Default: Pre-Op for every bone (no auto-detect from filename).
+        //  User only needs to change the bones that are Post-Op.
+        //  Clicking "Confirm Visit" works exactly like "Confirm Side".
+
+        private void BuildPrePostOpRows()
+        {
+            PrePostOpRowsContainer.Children.Clear();
+            _prePostOpRadioRows.Clear();
+
+            foreach (var (role, filePath) in _roleToFilePath)
+            {
+                string fileName  = System.IO.Path.GetFileName(filePath);
+                string label     = _roleLabelMap.TryGetValue(role, out string? lbl) ? lbl : role.ToString();
+                string groupName = $"PPO_{role}";
+
+                // ── Bone label ────────────────────────────────────────────
+                PrePostOpRowsContainer.Add(new Label
+                {
+                    Text = label, FontSize = 13, FontAttributes = FontAttributes.Bold,
+                    TextColor = Color.FromArgb("#333333"),
+                });
+
+                // ── File name hint ────────────────────────────────────────
+                PrePostOpRowsContainer.Add(new Label
+                {
+                    Text = $"File: {fileName}", FontSize = 11,
+                    TextColor = Color.FromArgb("#999999"),
+                });
+
+                // ── Radio pair: Pre-Op (default) / Post-Op ────────────────
+                // Pre-Op is always pre-checked — the user only flips bones
+                // that are actually from a post-operative scan.
+                var preOpRadio  = new RadioButton { Content = "Pre-Op",  GroupName = groupName, IsChecked = true  };
+                var postOpRadio = new RadioButton { Content = "Post-Op", GroupName = groupName, IsChecked = false };
+
+                PrePostOpRowsContainer.Add(new HorizontalStackLayout
+                {
+                    Spacing = 20, HorizontalOptions = LayoutOptions.Start,
+                    Children = { preOpRadio, postOpRadio },
+                });
+
+                // ── Divider ───────────────────────────────────────────────
+                PrePostOpRowsContainer.Add(new BoxView
+                {
+                    HeightRequest = 1, BackgroundColor = Color.FromArgb("#EEEEEE"),
+                    Margin = new Thickness(0, 4, 0, 2),
+                });
+
+                // Store PostOp radio — IsChecked == true means Post-Op.
+                _prePostOpRadioRows.Add((role, postOpRadio));
+            }
+        }
+
         private void OnPrePostOpConfirmed(object sender, EventArgs e)
         {
-            IsPostOp = PostOpButton.IsChecked; // true = Post-Op, false = Pre-Op
-            Console.WriteLine($"Visit type confirmed: {(IsPostOp ? "Post-Op" : "Pre-Op")}");
-            // TODO: PatientManager.Instance.SetPrePostOp(IsPostOp);
+            _rolePrePostOp = new Dictionary<MeshRole, bool>();
+
+            foreach (var (role, postOpRadio) in _prePostOpRadioRows)
+            {
+                _rolePrePostOp[role] = postOpRadio.IsChecked;
+                Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
+            }
+
+            // Derive the global IsPostOp flag from the operative pelvis entry.
+            // Fallback: first loaded bone. Kept for MATLAB bridge compatibility.
+            if (_rolePrePostOp.TryGetValue(MeshRole.OpPelvis, out bool opPostOp))
+                IsPostOp = opPostOp;
+            else if (_rolePrePostOp.Values.Any())
+                IsPostOp = _rolePrePostOp.Values.First();
+
+            Console.WriteLine($"Global IsPostOp = {IsPostOp}");
+            // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
             OnStepCompleted(true);
         }
 
-        private void OnRemoveStlClicked(object sender, EventArgs e)
-        {
-            // evergineApplication.ViewerScene.RemoveModel(key);
-        }
+        // ── Misc handlers (unchanged) ────────────────────────────────────
+        private void OnRemoveStlClicked(object sender, EventArgs e)     { }
+        private void OnRunProcessingClicked(object sender, EventArgs e) { Console.WriteLine("Run Processing Clicked"); }
+        private void OnResetViewClicked(object sender, EventArgs e)     { Console.WriteLine("Reset View Clicked"); }
 
-
-        private void OnResetViewClicked(object sender, EventArgs e)
-        {
-            Console.WriteLine("Reset View Clicked");
-        }
-
-        // ── Run DEA Button ───────────────────────────────────────────────
-        // Shows the VarInputPopup, waits for the user to fill in body weight
-        // (and optionally advanced settings), then starts the DEA run.
+        // ── Run DEA (unchanged) ──────────────────────────────────────────
         private async void OnRunDEAClicked(object sender, EventArgs e)
         {
-            // 1. Create the popup. This doesn't show it yet — just builds it.
             var popup = new VarInputPopup();
-
-            // 2. Show the popup and wait.
-            //    Execution pauses here until the user clicks Submit or Cancel.
-            //    In CommunityToolkit.Maui v12, ShowPopupAsync no longer returns
-            //    the result directly — we read it from popup.InputResult instead.
             await this.ShowPopupAsync(popup);
 
-            // 3. If the user clicked Cancel, InputResult is null — do nothing.
             DEAInputModel inputs = popup.InputResult;
-            if (inputs == null)
-                return;
+            if (inputs == null) return;
 
-            // 4. Print inputs to confirm the popup is working correctly.
             Console.WriteLine($"DEA inputs received:");
             Console.WriteLine($"  Body Weight : {inputs.BodyWeight} kg");
             Console.WriteLine($"  AP Spring   : {inputs.APSpring} N/mm");
@@ -382,143 +441,75 @@ namespace Main
 
         }
 
-        // ══════════════════════════════════════════════════════════════
+        // ════════════════════════════════════════════════════════════════
         //  PIPELINE STEP-THROUGH LOGIC
-        // ══════════════════════════════════════════════════════════════
-        //
-        //  How it works:
-        //
-        //  The sidebar only shows ONE button at a time — the current step.
-        //  When a step completes successfully, call OnStepCompleted(true).
-        //  This hides the current button and shows the next one.
-        //
-        //  If a step fails, call OnStepCompleted(false). Nothing changes —
-        //  the same button stays visible so the user can retry.
-        //
-        //  The MATLAB bridge (once wired by another teammate) should call
-        //  OnStepCompleted() when each processing function finishes.
-        //
-        //  Example flow:
-        //    App starts -> step 0 (PickStl) is visible
-        //    User loads surfaces -> OnStepCompleted(true)
-        //    Step 1 (Laterality picker) appears
-        //    User picks Left -> OnStepCompleted(true)
-        //    Step 2 (PrePostOp picker) appears
-        //    ... and so on until all steps are done.
-        //
+        // ════════════════════════════════════════════════════════════════
 
-        /// <summary>
-        /// Call this when the current pipeline step finishes.
-        /// Pass true if the step succeeded, false if it failed.
-        /// On success, advances to the next step.
-        /// On failure, stays on the current step so the user can retry.
-        /// </summary>
-        public void OnStepCompleted(bool success) // ------> Bahaa, this is the main function you'll call from the MATLAB bridge after each step finishes. Just pass true/false based on success, and it will handle showing/hiding the correct buttons for the next step.
+        public void OnStepCompleted(bool success)
         {
             if (!success)
             {
-                // Step failed — don't advance. The current button stays
-                // visible so the user can try again.
                 Console.WriteLine($"Step {currentStep} failed. Staying on current step.");
                 return;
             }
-
             Console.WriteLine($"Step {currentStep} completed successfully.");
-
-            // Walk through the pipeline: hide current, show next
             AdvanceToStep(currentStep + 1);
         }
 
         /// <summary>
-        /// Jump to a specific step index.
-        ///
-        /// Does two things every time it is called:
-        ///   1. Updates the sidebar — hides ALL buttons, then shows only
-        ///      the one for the target step.
-        ///   2. Updates the 3D viewer — shows only the meshes that are
-        ///      relevant to the target step (defined in _stepVisibility).
-        ///
-        /// This is safer than just hiding/showing adjacent steps because
-        /// it handles edge cases like skipping steps or resetting to the
-        /// beginning with a clean slate.
+        /// Jump to a specific pipeline step.
+        /// Builds the dynamic rows for Steps 1 and 2 before showing them.
         /// </summary>
         public void AdvanceToStep(int targetStep)
         {
-            // ── Bounds checks ─────────────────────────────────────────────
             if (targetStep >= pipelineSteps.Length)
             {
                 for (int i = 0; i < pipelineSteps.Length; i++)
                     pipelineSteps[i].IsVisible = false;
-
                 Console.WriteLine("All pipeline steps completed!");
-                // TODO: Show a "Pipeline Complete" banner or export prompt
                 return;
             }
 
             if (targetStep < 0) targetStep = 0;
-
             currentStep = targetStep;
 
-            // ── 1. Sidebar buttons ────────────────────────────────────────
-            // Wrapped in BeginInvokeOnMainThread so this is safe to call
-            // from any thread — including Bahaa's MATLAB bridge callbacks.
             MainThread.BeginInvokeOnMainThread(() =>
             {
+                // Build dynamic rows just before the step becomes visible,
+                // so they always reflect the current set of loaded bones.
+                if (targetStep == 1) BuildLateralityRows();
+                if (targetStep == 2) BuildPrePostOpRows();
+
                 for (int i = 0; i < pipelineSteps.Length; i++)
                     pipelineSteps[i].IsVisible = false;
-
                 pipelineSteps[targetStep].IsVisible = true;
             });
 
             Console.WriteLine($"Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
 
-            // ── 2. 3D viewer visibility ───────────────────────────────────
-            // Isolated in its own try-catch so a rendering error can never
-            // prevent the sidebar button from appearing.
-            try
-            {
-                UpdateViewerVisibility(currentStep);
-            }
+            try { UpdateViewerVisibility(currentStep); }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Viewer] Visibility update failed at step {currentStep}: {ex.Message}");
             }
         }
 
-        /// <summary>
-        /// Tells the Evergine viewer which meshes to show for the given step.
-        ///
-        /// Looks up the visibility rule in _stepVisibility[step]:
-        ///   • null -> show all loaded meshes (no filtering)
-        ///   • list -> show only the roles in the list; hide everything else
-        ///
-        /// Any role that the user hasn't loaded yet is simply ignored —
-        /// ShowOnlyModels() silently skips keys that don't exist in the scene.
-        /// </summary>
         private void UpdateViewerVisibility(int step)
         {
-            // Guard — scene might not be ready on the very first call
             if (evergineApplication?.ViewerScene == null) return;
-
-            // Guard — step index might be out of range (e.g. after completion)
             if (step < 0 || step >= _stepVisibility.Length)
             {
-                evergineApplication.ViewerScene.ShowOnlyModels(null); // show all
-                return;
-            }
-
-            MeshRole[]? rolesForStep = _stepVisibility[step];
-
-            if (rolesForStep == null)
-            {
-                // null means "show everything" — no filtering needed
                 evergineApplication.ViewerScene.ShowOnlyModels(null);
                 return;
             }
 
-            // Convert the role array into the Evergine key strings that
-            // were registered when each file was loaded.
-            // We only include roles the user has actually loaded so far.
+            MeshRole[]? rolesForStep = _stepVisibility[step];
+            if (rolesForStep == null)
+            {
+                evergineApplication.ViewerScene.ShowOnlyModels(null);
+                return;
+            }
+
             IEnumerable<string> keysToShow = rolesForStep
                 .Where(role => _roleToKey.ContainsKey(role))
                 .Select(role => _roleToKey[role]);
@@ -526,13 +517,6 @@ namespace Main
             evergineApplication.ViewerScene.ShowOnlyModels(keysToShow);
         }
 
-        /// <summary>
-        /// Reset the pipeline back to step 0 (Load Surfaces).
-        /// Useful for starting a new patient or retrying from scratch.
-        /// </summary>
-        public void ResetPipeline()
-        {
-            AdvanceToStep(0);
-        }
+        public void ResetPipeline() => AdvanceToStep(0);
     }
 }

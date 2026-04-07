@@ -76,6 +76,18 @@ if not defined VS_PATH (
 )
 
 echo [INFO] Initializing Visual Studio environment...
+
+:: Find the installation path of the latest Visual Studio
+set "VS_PATH="
+for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+    set "VS_PATH=%%i"
+)
+
+if not defined VS_PATH (
+    echo [ERROR] Visual Studio installation not found.
+    exit /b 1
+)
+
 set "VCVARS_PATH=%VS_PATH%\VC\Auxiliary\Build\vcvarsall.bat"
 
 if exist "%VCVARS_PATH%" (
