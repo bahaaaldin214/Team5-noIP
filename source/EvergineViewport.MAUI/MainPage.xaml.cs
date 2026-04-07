@@ -471,8 +471,8 @@ namespace Main
 
         // ── Misc handlers  ────────────────────────────────────
         private void OnRemoveStlClicked(object sender, EventArgs e)     { }
-        private void OnRunProcessingClicked(object sender, EventArgs e) { Console.WriteLine("Run Processing Clicked"); }
-        private void OnResetViewClicked(object sender, EventArgs e)     { Console.WriteLine("Reset View Clicked"); }
+        private void OnRunProcessingClicked(object sender, EventArgs e) { Console.WriteLine("Run Processing Clicked");OnStepCompleted(true); }
+        private void OnResetViewClicked(object sender, EventArgs e)     { Console.WriteLine("Reset View Clicked"); OnStepCompleted(true);}
 
         // ── Run DEA ──────────────────────────────────────────
         private async void OnRunDEAClicked(object sender, EventArgs e)

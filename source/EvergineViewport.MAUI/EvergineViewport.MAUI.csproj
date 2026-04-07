@@ -36,9 +36,9 @@
     <Warning Condition="'$(MatlabRuntimePath)' == '' Or !Exists('$(MatlabRuntimePath)')" Text="[Warning] MATLAB Runtime not found at '$(MatlabRuntimePath)'. Please ensure the environment variable MATLAB_RUNTIME_PATH (or MATLAB_RUNTIME_PATH_MAC) is set and the directory exists." />
 	</Target>
 
-	<ItemGroup>
+		<ItemGroup>
 
-		<Content Include="$(SolutionDir)MatlabCompilations\current\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows')) AND '$(MatlabRuntimePath)' != '' AND Exists('$(MatlabRuntimePath)')">
+		<Content Include="$(MSBuildThisFileDirectory)..\MatlabCompilations\current\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows')) AND '$(MatlabRuntimePath)' != '' AND Exists('$(MatlabRuntimePath)')">
 			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>True</Visible>
@@ -49,9 +49,10 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
-		<Content Include="$(SolutionDir)bin\Release\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
-      <Link>%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		
+		<Content Include="$(MSBuildThisFileDirectory)..\bin\Release\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
+			<Link>%(Filename)%(Extension)</Link>
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>true</Visible>
 		</Content>
 
@@ -60,18 +61,21 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
-		<NativeReference Include="$(SolutionDir)bin\Release\libMatlabBridge.dylib" Condition="$([MSBuild]::IsOSPlatform('osx'))">
+		
+		<NativeReference Include="$(MSBuildThisFileDirectory)..\bin\Release\libMatlabBridge.dylib" Condition="$([MSBuild]::IsOSPlatform('osx'))">
 			<Kind>Dynamic</Kind>
 		</NativeReference>
-		<NativeReference Include="$(SolutionDir)bin\Release\libCpCore.dylib" Condition="$([MSBuild]::IsOSPlatform('osx'))">
+		
+		<NativeReference Include="$(MSBuildThisFileDirectory)..\bin\Release\libCpCore.dylib" Condition="$([MSBuild]::IsOSPlatform('osx'))">
 			<Kind>Dynamic</Kind>
 		</NativeReference>
 
-		<Content Condition="'$(Platform)' == 'AnyCPU'" Include="$(SolutionDir)x64\$(Configuration)\*.dll">
+		<Content Condition="'$(Platform)' == 'AnyCPU'" Include="$(MSBuildThisFileDirectory)..\x64\$(Configuration)\*.dll">
 			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>False</Visible>
 		</Content>
+		
 	</ItemGroup>
 
 	<ItemGroup>
@@ -109,7 +113,7 @@
 		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
 		<PackageReference Include="CommunityToolkit.Maui" Version="12.2.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
-		<PackageReference Include="Evergine.DirectX11" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
+
 		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
 		<PackageReference Include="Evergine.XAudio2" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
 

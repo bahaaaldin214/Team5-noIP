@@ -165,9 +165,9 @@ namespace EvergineViewport
                 var v1 = model.Vertices[i + 1];
                 var v2 = model.Vertices[i + 2];
 
-                Vector3 pos0 = (v0 - center) * invRadius;
-                Vector3 pos1 = (v1 - center) * invRadius;
-                Vector3 pos2 = (v2 - center) * invRadius;
+                Vector3 pos0 = (v0) * invRadius;
+                Vector3 pos1 = (v1) * invRadius;
+                Vector3 pos2 = (v2) * invRadius;
 
                 Vector3 normal = model.Normals[i];
                 if (normal.LengthSquared() < 1e-8f)

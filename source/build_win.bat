@@ -4,7 +4,11 @@ setlocal
 echo [INFO] Detecting architecture...
 echo [INFO] Architecture detected: %PROCESSOR_ARCHITECTURE%
 
+:: 1. Set the correct architecture for vcvarsall.bat
+set "VCVARS_ARCH=amd64"
+if /I "%PROCESSOR_ARCHITECTURE%"=="x86" set "VCVARS_ARCH=x86"
 if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
+    set "VCVARS_ARCH=arm64"
     echo [WARNING] ARM64 detected. MATLAB Runtime is not supported on this architecture.
     set MATLAB_FLAG=-DUSE_MATLAB=OFF
     goto :SkipMatlabCheck
@@ -37,6 +41,7 @@ set "MATLAB_ROOT=%MATLAB_RUNTIME_PATH:\runtime\win64=%"
 set "MATLAB_INCLUDE=%MATLAB_ROOT%\extern\include"
 set "MATLAB_LIB=%MATLAB_ROOT%\extern\lib\win64\microsoft"
 
+:: Note: setx without /m writes to user variables, so no admin is needed
 setx MATLAB_INCLUDE "%MATLAB_INCLUDE%" >nul
 setx MATLAB_LIB "%MATLAB_LIB%" >nul
 
@@ -52,21 +57,44 @@ if not exist "%MATLAB_LIB%\mclmcrrt.lib" (
 
 :SkipMatlabCheck
 
+:: 2. Locate Visual Studio dynamically using vswhere
+set "VS_PATH="
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if exist "%VSWHERE%" (
+    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+        set "VS_PATH=%%i"
+    )
+)
+
 echo [INFO] Checking for MSVC compiler environment...
 where cl >nul 2>nul
-if %errorlevel% equ 0 goto :ConfigureCMake
+if %errorlevel% equ 0 goto :FindCMake
+
+if not defined VS_PATH (
+    echo [ERROR] Visual Studio installation not found and 'cl' is not on PATH.
+    exit /b 1
+)
 
 echo [INFO] Initializing Visual Studio environment...
 
-set VCVARS_ARCH=x64
-if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" set VCVARS_ARCH=arm64
+:: Find the installation path of the latest Visual Studio
+set "VS_PATH="
+for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+    set "VS_PATH=%%i"
+)
 
-if exist "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" (
-    call "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" %VCVARS_ARCH%
-) else if exist "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat" (
-    call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat" %VCVARS_ARCH%
+if not defined VS_PATH (
+    echo [ERROR] Visual Studio installation not found.
+    exit /b 1
+)
+
+set "VCVARS_PATH=%VS_PATH%\VC\Auxiliary\Build\vcvarsall.bat"
+
+if exist "%VCVARS_PATH%" (
+    echo [INFO] Found: "%VCVARS_PATH%"
+    call "%VCVARS_PATH%" %VCVARS_ARCH%
 ) else (
-    echo [ERROR] Could not find vcvarsall.bat in expected locations.
+    echo [ERROR] vcvarsall.bat not found at %VCVARS_PATH%
     exit /b 1
 )
 
@@ -75,7 +103,27 @@ if errorlevel 1 (
     exit /b 1
 )
 
+:FindCMake
+:: 3. Find CMake (System PATH first, then Visual Studio Bundled CMake)
+set "CMAKE_EXE="
+where cmake >nul 2>nul
+if %errorlevel% equ 0 (
+    set "CMAKE_EXE=cmake"
+    goto :ConfigureCMake
+)
+
+if defined VS_PATH (
+    if exist "%VS_PATH%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe" (
+        set "CMAKE_EXE=%VS_PATH%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
+        goto :ConfigureCMake
+    )
+)
+
+echo [ERROR] CMake not found on PATH and not found inside Visual Studio.
+exit /b 1
+
 :ConfigureCMake
+echo [INFO] Using CMake at: "%CMAKE_EXE%"
 echo [INFO] Configuring CMake...
 
 set "CMAKE_GENERATOR="
@@ -98,9 +146,8 @@ echo [INFO] MATLAB_INCLUDE: %MATLAB_INCLUDE%
 echo [INFO] MATLAB_LIB: %MATLAB_LIB%
 echo [INFO] MATLAB_RUNTIME_PATH: %MATLAB_RUNTIME_PATH%
 
-cmake %CMAKE_GENERATOR% ^
-  -DCMAKE_C_COMPILER=cl ^
-  -DCMAKE_CXX_COMPILER=cl ^
+:: 4. Run CMake safely wrapped in quotes
+"%CMAKE_EXE%" %CMAKE_GENERATOR% ^
   %MATLAB_FLAG% ^
   -DMATLAB_INCLUDE_DIR="%MATLAB_INCLUDE%" ^
   -DMATLAB_LIB_DIR="%MATLAB_LIB%" ^
@@ -113,7 +160,7 @@ if errorlevel 1 (
 )
 
 echo [INFO] Building project...
-cmake --build build --config Release
+"%CMAKE_EXE%" --build build --config Release
 if errorlevel 1 (
     echo [ERROR] Build failed.
     exit /b 1
