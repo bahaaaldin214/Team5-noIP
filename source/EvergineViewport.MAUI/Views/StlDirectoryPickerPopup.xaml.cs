@@ -43,13 +43,9 @@ namespace EvergineViewport.MAUI.Views
         //
         private static readonly (MeshRole Role, string Label)[] _boneComponents =
         {
-            (MeshRole.OpPelvis,     "Operative Pelvis"),
-            (MeshRole.OpFemur,      "Operative Femur"),
-            (MeshRole.ContraPelvis, "Contra-lateral Pelvis"),
-            (MeshRole.ContraFemur,  "Contra-lateral Femur"),
-            (MeshRole.OpPelvisCart, "Operative Pelvis Cartilage"),
-            (MeshRole.OpFemurCart,  "Operative Femur Cartilage"),
-            (MeshRole.PaoFragment,  "PAO Fragment"),
+            (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
+            (MeshRole.FemurSubchon,     "Femoral Subchondral Bone"),
+            (MeshRole.RegionalSubchon,  "Regional Subchondral Bone")
         };
  
         // ── Constructor ──────────────────────────────────────────────────────
@@ -166,14 +162,10 @@ namespace EvergineViewport.MAUI.Views
             // Keywords to look for in file names, ordered from most to least specific.
             string[] keywords = role switch
             {
-                MeshRole.OpPelvis     => new[] { "op_pelvis", "oppelvis", "pelvis" },
-                MeshRole.OpFemur      => new[] { "op_femur",  "opfemur",  "femur"  },
-                MeshRole.ContraPelvis => new[] { "contra_pelvis", "contrapelvis", "contra" },
-                MeshRole.ContraFemur  => new[] { "contra_femur",  "contrafemur"           },
-                MeshRole.OpPelvisCart => new[] { "pelvis_cart", "pelviscart", "pcart" },
-                MeshRole.OpFemurCart  => new[] { "femur_cart",  "femurcart",  "fcart" },
-                MeshRole.PaoFragment  => new[] { "pao", "fragment", "frag" },
-                _                     => Array.Empty<string>(),
+                MeshRole.PelvisSubchon     => new[] { "pelvis_subchondral", "subchondral_pelvis", "pelvissubchon", "subchondralpelvis", "pelvis" },
+                MeshRole.FemurSubchon      => new[] { "femur_subchondral", "subchondral_femur", "femursubchon", "subchondralfemur", "femur"  },
+                MeshRole.RegionalSubchon   => new[] { "regionalsubchondralbone", "regionalsubchon", "subchondralregion", "region" },
+                _                          => Array.Empty<string>(),
             };
  
             for (int i = 0; i < fileNames.Length; i++)
