@@ -151,8 +151,6 @@ namespace EvergineViewport
             // two-sided geometry: front + back
             var vertexData = new VertexPositionNormal[vertexCount * 2];
 
-            var center = model.Center;
-            float invRadius = 1.0f / model.Radius;
 
             Vector3 min = new(float.MaxValue);
             Vector3 max = new(float.MinValue);
@@ -165,16 +163,12 @@ namespace EvergineViewport
                 var v1 = model.Vertices[i + 1];
                 var v2 = model.Vertices[i + 2];
 
-                Vector3 pos0 = (v0 - center) * invRadius;
-                Vector3 pos1 = (v1 - center) * invRadius;
-                Vector3 pos2 = (v2 - center) * invRadius;
-
                 Vector3 normal = model.Normals[i];
                 if (normal.LengthSquared() < 1e-8f)
                 {
                     // front-face winding you want to use
-                    Vector3 side1 = pos2 - pos0;
-                    Vector3 side2 = pos1 - pos0;
+                    Vector3 side1 = v2 - v0;
+                    Vector3 side2 = v1 - v0;
                     normal = Vector3.Cross(side1, side2);
                     normal.Normalize();
                 }
@@ -184,17 +178,17 @@ namespace EvergineViewport
                 }
 
                 // front face
-                vertexData[outIndex++] = new VertexPositionNormal(pos0, normal);
-                vertexData[outIndex++] = new VertexPositionNormal(pos2, normal);
-                vertexData[outIndex++] = new VertexPositionNormal(pos1, normal);
+                vertexData[outIndex++] = new VertexPositionNormal(v0, normal);
+                vertexData[outIndex++] = new VertexPositionNormal(v2, normal);
+                vertexData[outIndex++] = new VertexPositionNormal(v1, normal);
 
                 // back face
-                vertexData[outIndex++] = new VertexPositionNormal(pos0, -normal);
-                vertexData[outIndex++] = new VertexPositionNormal(pos1, -normal);
-                vertexData[outIndex++] = new VertexPositionNormal(pos2, -normal);
+                vertexData[outIndex++] = new VertexPositionNormal(v0, -normal);
+                vertexData[outIndex++] = new VertexPositionNormal(v1, -normal);
+                vertexData[outIndex++] = new VertexPositionNormal(v2, -normal);
 
-                min = Vector3.Min(min, Vector3.Min(pos0, Vector3.Min(pos1, pos2)));
-                max = Vector3.Max(max, Vector3.Max(pos0, Vector3.Max(pos1, pos2)));
+                min = Vector3.Min(min, Vector3.Min(v0, Vector3.Min(v1, v2)));
+                max = Vector3.Max(max, Vector3.Max(v0, Vector3.Max(v1, v2)));
             }
 
             var vbDesc = new BufferDescription
