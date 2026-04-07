@@ -394,6 +394,7 @@ Makefile
 
 # C++ Compilation Outputs
 /source/bin/
+out/
 *.dll
 *.dylib
 *.so

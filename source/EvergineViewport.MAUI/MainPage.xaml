@@ -61,57 +61,68 @@
                     Clicked="OnPickStlClicked"
                     IsVisible="True" />
 
-                <!-- Laterality — wrapping layout keeps x:Name="Laterality" so
-                     the pipelineSteps array reference doesn't need to change -->
+                <!-- Step 1 — Laterality (dynamic per-bone rows, same inline pattern as before) -->
                 <VerticalStackLayout x:Name="Laterality"
                                      IsVisible="False"
-                                     Spacing="6"
+                                     Spacing="8"
                                      Padding="4">
+
                     <Label Text="Hip Side"
                            FontAttributes="Bold"
                            HorizontalOptions="Center" />
-                    <HorizontalStackLayout HorizontalOptions="Center" Spacing="20">
-                        <!-- IsChecked="True" on Right = default -->
-                        <RadioButton x:Name="LateralityRight"
-                                     Content="Right"
-                                     GroupName="LateralityGroup"
-                                     IsChecked="True" />
-                        <RadioButton x:Name="LateralityLeft"
-                                     Content="Left"
-                                     GroupName="LateralityGroup"
-                                     IsChecked="False" />
-                    </HorizontalStackLayout>
+
+                    <Label Text="'L_' filename prefix = Left default. Correct any below, then confirm."
+                           FontSize="11"
+                           TextColor="#888888"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                    <!--
+                        Empty container — BuildLateralityRows() in MainPage.xaml.cs fills
+                        this with one row per loaded bone when Step 1 becomes active.
+                    -->
+                    <VerticalStackLayout x:Name="LateralityRowsContainer"
+                                         Spacing="6" />
+
+                    <!-- Confirm button — same as before, calls OnLateralityConfirmed -->
                     <Button Text="Confirm Side"
                             BackgroundColor="MediumSeaGreen"
                             TextColor="White"
                             HorizontalOptions="Fill"
                             Clicked="OnLateralityConfirmed" />
+
                 </VerticalStackLayout>
 
-                <!-- Pre/Post Op — same pattern -->
+                <!-- Step 2 — Pre/Post Op (dynamic per-bone rows, same inline pattern as Laterality) -->
                 <VerticalStackLayout x:Name="PrePostOp"
                                      IsVisible="False"
-                                     Spacing="6"
+                                     Spacing="8"
                                      Padding="4">
+
                     <Label Text="Visit Type"
                            FontAttributes="Bold"
                            HorizontalOptions="Center" />
-                    <HorizontalStackLayout HorizontalOptions="Center" Spacing="20">
-                        <!-- IsChecked="True" on Pre-Op = default -->
-                        <RadioButton x:Name="PreOpButton"
-                                     Content="Pre-Op"
-                                     GroupName="PrePostOpGroup"
-                                     IsChecked="True" />
-                        <RadioButton x:Name="PostOpButton"
-                                     Content="Post-Op"
-                                     GroupName="PrePostOpGroup"
-                                     IsChecked="False" />
-                    </HorizontalStackLayout>
+
+                    <Label Text="Defaults to Pre-Op for all bones. Change any that are Post-Op, then confirm."
+                           FontSize="11"
+                           TextColor="#888888"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                    <!--
+                        Empty container — BuildPrePostOpRows() in MainPage.xaml.cs fills
+                        this with one row per loaded bone when Step 2 becomes active.
+                    -->
+                    <VerticalStackLayout x:Name="PrePostOpRowsContainer"
+                                         Spacing="6" />
+
+                    <!-- Confirm button — same as before, calls OnPrePostOpConfirmed -->
                     <Button Text="Confirm Visit"
                             BackgroundColor="CornflowerBlue"
                             TextColor="White"
                             HorizontalOptions="Fill"
                             Clicked="OnPrePostOpConfirmed" />
+
                 </VerticalStackLayout>
 
                 <Button x:Name="CartProj"

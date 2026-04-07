@@ -58,15 +58,24 @@ if %errorlevel% equ 0 goto :ConfigureCMake
 
 echo [INFO] Initializing Visual Studio environment...
 
-set VCVARS_ARCH=x64
-if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" set VCVARS_ARCH=arm64
+:: Find the installation path of the latest Visual Studio
+set "VS_PATH="
+for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+    set "VS_PATH=%%i"
+)
 
-if exist "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" (
-    call "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" %VCVARS_ARCH%
-) else if exist "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat" (
-    call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvarsall.bat" %VCVARS_ARCH%
+if not defined VS_PATH (
+    echo [ERROR] Visual Studio installation not found.
+    exit /b 1
+)
+
+set "VCVARS_PATH=%VS_PATH%\VC\Auxiliary\Build\vcvarsall.bat"
+
+if exist "%VCVARS_PATH%" (
+    echo [INFO] Found: "%VCVARS_PATH%"
+    call "%VCVARS_PATH%" %VCVARS_ARCH%
 ) else (
-    echo [ERROR] Could not find vcvarsall.bat in expected locations.
+    echo [ERROR] vcvarsall.bat not found at %VCVARS_PATH%
     exit /b 1
 )
 
