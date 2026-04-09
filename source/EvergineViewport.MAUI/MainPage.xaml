@@ -63,7 +63,8 @@
 
                 <!-- Step 1 — Laterality (dynamic per-bone rows, same inline pattern as before) -->
                 <VerticalStackLayout x:Name="Laterality"
-                                     IsVisible="False"
+                                     IsVisible="True"
+                                     IsEnabled="False"
                                      Spacing="8"
                                      Padding="4">
 
@@ -95,7 +96,8 @@
 
                 <!-- Step 2 — Pre/Post Op (dynamic per-bone rows, same inline pattern as Laterality) -->
                 <VerticalStackLayout x:Name="PrePostOp"
-                                     IsVisible="False"
+                                     IsVisible="True"
+                                     IsEnabled="False"
                                      Spacing="8"
                                      Padding="4">
 
@@ -131,7 +133,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnCartProjClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
                 <Button x:Name="PelvisAlign"
                     Text="Pelvis Alignment"
@@ -139,7 +142,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnPelvisAlignClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
                 <Button x:Name="FemurAlign"
                     Text="Femur Alignment"
@@ -147,7 +151,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnFemurAlignClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
                 <Button x:Name="CutPao"
                     Text="Cut PAO Fragment"
@@ -155,7 +160,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnCutPaoClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
                 <Button x:Name="CalcOverexpose"
                     Text="Calculate Overexposures"
@@ -163,7 +169,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnCalcOverexposeClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
                 <Button x:Name="RegionalContact"
                     Text="Regional Contact Stresses"
@@ -171,7 +178,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnRegionalContactClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
                 <Button x:Name="RunDea"
                     Text="Run DEA"
@@ -179,7 +187,8 @@
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnRunDEAClicked"
-                    IsVisible="False" />
+                    IsVisible="True"
+                    IsEnabled="False" />
 
 
                 <!-- Buttons in Matlab GUI:

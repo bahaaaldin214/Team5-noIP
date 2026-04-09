@@ -105,7 +105,8 @@ namespace Main
         //
         // The pipeline is a sequence of steps the user walks through in
         // order. Each step corresponds to one button in the sidebar.
-        // Only the CURRENT step's button is visible at any time.
+        // All buttons are always visible; only the CURRENT step's button
+        // is enabled at any time.
         //
         // pipelineSteps[i] is the View (button or picker) for step i.
         // currentStep tracks which step the user is currently on (0-indexed).
@@ -150,7 +151,7 @@ namespace Main
                 RegionalContact    // 9 - Regional contact stresses
             };
 
-            // Start at step 0 — only PickStl is visible (set in XAML).
+            // Start at step 0 — only PickStl is enabled (all are visible; others disabled in XAML).
             currentStep                    = 0;
             this.evergineApplication       = new MyApplication();
             this.evergineView.Application  = this.evergineApplication;
@@ -521,7 +522,7 @@ namespace Main
             if (targetStep >= pipelineSteps.Length)
             {
                 for (int i = 0; i < pipelineSteps.Length; i++)
-                    pipelineSteps[i].IsVisible = false;
+                    pipelineSteps[i].IsEnabled = false;
                 Console.WriteLine("All pipeline steps completed!");
                 return;
             }
@@ -531,15 +532,15 @@ namespace Main
 
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                // ── UI: show only the current step's button/panel ─────────
-                // Build dynamic rows just before the step becomes visible,
+                // ── UI: enable only the current step's button/panel ──────
+                // Build dynamic rows just before the step becomes active,
                 // so they always reflect the current set of loaded bones.
                 if (targetStep == 1) BuildLateralityRows();
                 if (targetStep == 2) BuildPrePostOpRows();
 
                 for (int i = 0; i < pipelineSteps.Length; i++)
-                    pipelineSteps[i].IsVisible = false;
-                pipelineSteps[targetStep].IsVisible = true;
+                    pipelineSteps[i].IsEnabled = false;
+                pipelineSteps[targetStep].IsEnabled = true;
 
                 // ── 3D Viewer: show only meshes relevant to this step ─────
                 // UpdateViewerVisibility is called here (inside the same
