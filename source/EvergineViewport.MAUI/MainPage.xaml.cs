@@ -411,9 +411,35 @@ namespace Main
         // Step 3 — Cartilage Projection
         private void OnCartProjClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 3: Cartilage Projection clicked — advancing to next step.");
+
+            //dispatch thread 
+
+            Task.Run(async() =>
+            {
+                Thread.Sleep(5000); // Simulate long-running operation
             // TODO: await PatientManager.Instance.RunCartilageProjection();
-            OnStepCompleted(true);
+            Console.WriteLine("[STUB] Step 3: Cartilage Projection clicked — advancing to next step.");
+
+
+                DispatchQueue.MainQueue.Dispatch(() =>
+                {
+                    
+                    var sucess = Math.random() > 0.50; // Simulate success/failure with 90% success rate 
+
+                    while(!sucess)
+                    {
+                        Console.WriteLine("Simulated failure, retrying...");
+                        Thread.Sleep(2000); // Wait before retrying
+                        sucess = Math.random() > 0.50; // Retry with same success rate
+                    }
+
+                    OnStepCompleted(sucess);
+                });
+
+            });
+
+             Console.WriteLine("[STUB] Step 3: processing in background...");
+
         }
 
         // Step 4 — Pelvis Alignment
