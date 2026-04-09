@@ -61,69 +61,60 @@
                     Clicked="OnPickStlClicked"
                     IsVisible="True" />
 
-                <!-- Step 1 — Laterality (dynamic per-bone rows, same inline pattern as before) -->
+                <!-- Step 1 — Laterality + Pre/Post Op (combined, dynamic per-bone rows) -->
                 <VerticalStackLayout x:Name="Laterality"
                                      IsVisible="True"
                                      IsEnabled="False"
                                      Spacing="8"
                                      Padding="4">
 
+                    <!-- ── Hip Side ── -->
                     <Label Text="Hip Side"
                            FontAttributes="Bold"
                            HorizontalOptions="Center" />
 
-                    <Label Text="'L_' filename prefix = Left default. Correct any below, then confirm."
+                    <Label Text="'L_' filename prefix = Left default. Correct any below."
                            FontSize="11"
                            TextColor="#888888"
                            HorizontalOptions="Center"
                            HorizontalTextAlignment="Center" />
 
                     <!--
-                        Empty container — BuildLateralityRows() in MainPage.xaml.cs fills
-                        this with one row per loaded bone when Step 1 becomes active.
+                        Filled by BuildLateralityRows() in MainPage.xaml.cs when
+                        Step 1 becomes active.
                     -->
                     <VerticalStackLayout x:Name="LateralityRowsContainer"
                                          Spacing="6" />
 
-                    <!-- Confirm button — same as before, calls OnLateralityConfirmed -->
-                    <Button Text="Confirm Side"
-                            BackgroundColor="MediumSeaGreen"
-                            TextColor="White"
-                            HorizontalOptions="Fill"
-                            Clicked="OnLateralityConfirmed" />
+                    <!-- ── Divider ── -->
+                    <BoxView HeightRequest="1"
+                             BackgroundColor="#CCCCCC"
+                             Margin="0,4,0,4" />
 
-                </VerticalStackLayout>
-
-                <!-- Step 2 — Pre/Post Op (dynamic per-bone rows, same inline pattern as Laterality) -->
-                <VerticalStackLayout x:Name="PrePostOp"
-                                     IsVisible="True"
-                                     IsEnabled="False"
-                                     Spacing="8"
-                                     Padding="4">
-
+                    <!-- ── Visit Type ── -->
                     <Label Text="Visit Type"
                            FontAttributes="Bold"
                            HorizontalOptions="Center" />
 
-                    <Label Text="Defaults to Pre-Op for all bones. Change any that are Post-Op, then confirm."
+                    <Label Text="Defaults to Pre-Op for all bones. Change any that are Post-Op."
                            FontSize="11"
                            TextColor="#888888"
                            HorizontalOptions="Center"
                            HorizontalTextAlignment="Center" />
 
                     <!--
-                        Empty container — BuildPrePostOpRows() in MainPage.xaml.cs fills
-                        this with one row per loaded bone when Step 2 becomes active.
+                        Filled by BuildPrePostOpRows() in MainPage.xaml.cs when
+                        Step 1 becomes active.
                     -->
                     <VerticalStackLayout x:Name="PrePostOpRowsContainer"
                                          Spacing="6" />
 
-                    <!-- Confirm button — same as before, calls OnPrePostOpConfirmed -->
-                    <Button Text="Confirm Visit"
-                            BackgroundColor="CornflowerBlue"
+                    <!-- ── Single confirm for both sections ── -->
+                    <Button Text="Confirm"
+                            BackgroundColor="MediumSeaGreen"
                             TextColor="White"
                             HorizontalOptions="Fill"
-                            Clicked="OnPrePostOpConfirmed" />
+                            Clicked="OnLateralityAndPrePostOpConfirmed" />
 
                 </VerticalStackLayout>
 

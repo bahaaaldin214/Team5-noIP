@@ -72,32 +72,29 @@ namespace Main
         //
         private static readonly MeshRole[]?[] _stepVisibility =
 
-            // WE CAN ADD OTHER MESHROLES IN LATER, THIS IS JUST SO WE CAN RUN STUFF RN     
+            // WE CAN ADD OTHER MESHROLES IN LATER, THIS IS JUST SO WE CAN RUN STUFF RN
         {
-            // 0 - Load surfaces:         show everything that's been loaded
+            // 0 - Load surfaces:               show everything that's been loaded
             null,
-            // 1 - Laterality:            both sides so the user can pick L/R
+            // 1 - Laterality + Pre/Post Op:    full picture for both decisions
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 2 - Pre/Post Op:           same — full picture to aid decision
+            // 2 - Cartilage projection:        bone + cartilage on operative side
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 3 - Cartilage projection:  bone + cartilage on operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
-                    MeshRole.RegionalSubchon },
-            // 4 - Pelvis alignment:      just the pelvis being aligned
+            // 3 - Pelvis alignment:            just the pelvis being aligned
             new[] { MeshRole.PelvisSubchon },
-            // 5 - Femur alignment:       pelvis as reference + femur
+            // 4 - Femur alignment:             pelvis as reference + femur
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 6 - Cut PAO fragment:      pelvis + the fragment being cut
+            // 5 - Cut PAO fragment:            pelvis + the fragment being cut
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 7 - Run DEA:               full operative side
+            // 6 - Run DEA:                     full operative side
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 8 - Calculate overexposures: cartilage + fragment
+            // 7 - Calculate overexposures:     cartilage + fragment
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 9 - Regional contact stresses: show everything
+            // 8 - Regional contact stresses:   show everything
             null,
         };
 
@@ -114,15 +111,14 @@ namespace Main
         // Step index | Button          | What it does
         // ----------|-----------------|------------------------------------
         //     0     | PickStl         | Load patient surfaces
-        //     1     | Laterality      | Choose Left/Right hip
-        //     2     | PrePostOp       | Choose Pre-Op or Post-Op
-        //     3     | CartProj        | Run cartilage projection
-        //     4     | PelvisAlign     | Align pelvis coordinate system
-        //     5     | FemurAlign      | Align femur coordinate system
-        //     6     | CutPao          | Cut PAO fragment
-        //     7     | RunDea          | Run DEA (shows popup for weight)
-        //     8     | CalcOverexpose  | Calculate overexposures
-        //     9     | RegionalContact | Regional contact stresses
+        //     1     | Laterality      | Choose L/R hip AND Pre/Post-Op
+        //     2     | CartProj        | Run cartilage projection
+        //     3     | PelvisAlign     | Align pelvis coordinate system
+        //     4     | FemurAlign      | Align femur coordinate system
+        //     5     | CutPao          | Cut PAO fragment
+        //     6     | RunDea          | Run DEA (shows popup for weight)
+        //     7     | CalcOverexpose  | Calculate overexposures
+        //     8     | RegionalContact | Regional contact stresses
         //
         private View[] pipelineSteps;
         private int currentStep = 0;
@@ -140,15 +136,14 @@ namespace Main
             pipelineSteps = new View[]
             {
                 PickStl,           // 0 - Load surfaces
-                Laterality,        // 1 - Choose laterality
-                PrePostOp,         // 2 - Choose pre/post op
-                CartProj,          // 3 - Cartilage projection
-                PelvisAlign,       // 4 - Pelvis alignment
-                FemurAlign,        // 5 - Femur alignment
-                CutPao,            // 6 - Cut PAO fragment
-                RunDea,            // 7 - Run DEA
-                CalcOverexpose,    // 8 - Calculate overexposures
-                RegionalContact    // 9 - Regional contact stresses
+                Laterality,        // 1 - Choose laterality + pre/post op (combined)
+                CartProj,          // 2 - Cartilage projection
+                PelvisAlign,       // 3 - Pelvis alignment
+                FemurAlign,        // 4 - Femur alignment
+                CutPao,            // 5 - Cut PAO fragment
+                RunDea,            // 6 - Run DEA
+                CalcOverexpose,    // 7 - Calculate overexposures
+                RegionalContact    // 8 - Regional contact stresses
             };
 
             // Start at step 0 — only PickStl is enabled (all are visible; others disabled in XAML).
@@ -311,23 +306,38 @@ namespace Main
             }
         }
 
-        private void OnLateralityConfirmed(object sender, EventArgs e)
+        // Combined confirm — reads both laterality and pre/post op selections
+        // before advancing to the next pipeline step.
+        private void OnLateralityAndPrePostOpConfirmed(object sender, EventArgs e)
         {
+            // ── Laterality ────────────────────────────────────────────────
             _roleLaterality = new Dictionary<MeshRole, bool>();
-
             foreach (var (role, leftRadio) in _lateralityRadioRows)
             {
                 _roleLaterality[role] = leftRadio.IsChecked;
                 Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
             }
-
             if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
                 IsLeftSide = opLeft;
             else if (_roleLaterality.Values.Any())
                 IsLeftSide = _roleLaterality.Values.First();
-
             Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
             // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
+
+            // ── Pre / Post Op ─────────────────────────────────────────────
+            _rolePrePostOp = new Dictionary<MeshRole, bool>();
+            foreach (var (role, postOpRadio) in _prePostOpRadioRows)
+            {
+                _rolePrePostOp[role] = postOpRadio.IsChecked;
+                Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
+            }
+            if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
+                IsPostOp = opPostOp;
+            else if (_rolePrePostOp.Values.Any())
+                IsPostOp = _rolePrePostOp.Values.First();
+            Console.WriteLine($"Global IsPostOp = {IsPostOp}");
+            // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
+
             OnStepCompleted(true);
         }
 
@@ -388,27 +398,6 @@ namespace Main
             }
         }
 
-        private void OnPrePostOpConfirmed(object sender, EventArgs e)
-        {
-            _rolePrePostOp = new Dictionary<MeshRole, bool>();
-
-            foreach (var (role, postOpRadio) in _prePostOpRadioRows)
-            {
-                _rolePrePostOp[role] = postOpRadio.IsChecked;
-                Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
-            }
-
-            // Derive the global IsPostOp flag from the operative pelvis entry.
-            // Fallback: first loaded bone. Kept for MATLAB bridge compatibility.
-            if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
-                IsPostOp = opPostOp;
-            else if (_rolePrePostOp.Values.Any())
-                IsPostOp = _rolePrePostOp.Values.First();
-
-            Console.WriteLine($"Global IsPostOp = {IsPostOp}");
-            // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
-            OnStepCompleted(true);
-        }
 
         // ════════════════════════════════════════════════════════════════
         //  STEPS 3–6, 8–9 — DUMMY HANDLERS (stub until MATLAB bridge ready)
@@ -535,8 +524,7 @@ namespace Main
                 // ── UI: enable only the current step's button/panel ──────
                 // Build dynamic rows just before the step becomes active,
                 // so they always reflect the current set of loaded bones.
-                if (targetStep == 1) BuildLateralityRows();
-                if (targetStep == 2) BuildPrePostOpRows();
+                if (targetStep == 1) { BuildLateralityRows(); BuildPrePostOpRows(); }
 
                 for (int i = 0; i < pipelineSteps.Length; i++)
                     pipelineSteps[i].IsEnabled = false;
