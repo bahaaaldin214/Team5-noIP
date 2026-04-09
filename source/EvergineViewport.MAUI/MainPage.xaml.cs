@@ -299,7 +299,7 @@ namespace Main
                 LateralityRowsContainer.Add(new HorizontalStackLayout
                 {
                     Spacing = 20, HorizontalOptions = LayoutOptions.Start,
-                    Children = { rightRadio, leftRadio },
+                    Children = { leftRadio, rightRadio },
                 });
                 LateralityRowsContainer.Add(new BoxView
                 {
