@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
 namespace EvergineViewport.MAUI.Services
@@ -51,6 +51,9 @@ namespace EvergineViewport.MAUI.Services
         public static extern void Native_UpdateTransform(int meshId, [In] float[] matrixArray);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-        public static extern void Native_RunPipeline_MakePatches(int meshId);
+        public static extern int Native_InitializeSession(int sessionId, string workingFolder, string caseName, int laterality, int preOpPostOp);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Native_RunHipProcessAction(int sessionId, string action);
     }
 }

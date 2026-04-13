@@ -11,7 +11,9 @@ class LIB_MLCORE_C_API MatlabBridge
 private:
     bool isInitialized = false;
     std::mutex _mtx;
-
+#ifdef USE_MATLAB
+    std::map<int, mwArray> sessionDataModels;
+#endif
 
 public:
     static MatlabBridge& Instance();
@@ -35,4 +37,8 @@ public:
         int maxIterations,
         double tol,
         double epsilon);
+
+    // New Pipeline Methods
+    void RunHipProcessAction(const char* action, int sessionId);
+    void InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp);
 };

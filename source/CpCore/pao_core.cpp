@@ -1,4 +1,4 @@
-﻿#include "pao_core.h"
+#include "pao_core.h"
 #include "DataManager.h"
 #include "../MlCore/MatlabBridge.h" // Link to the Bridge
 
@@ -88,5 +88,31 @@ int Native_RunPipeline_ComputeDEA(
     catch (...)
     {
         return -100;
+    }
+}
+
+int Native_InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp) {
+    try {
+        auto session = DataManager::Instance().GetSession(sessionId);
+        if (session) {
+            session->workingFolder = workingFolder;
+            session->caseName = caseName;
+            session->laterality = laterality;
+            session->preOpOrPostOp = preOpPostOp;
+        }
+
+        MatlabBridge::Instance().InitializeSession(sessionId, workingFolder, caseName, laterality, preOpPostOp);
+        return 0;
+    } catch (...) {
+        return -1;
+    }
+}
+
+int Native_RunHipProcessAction(int sessionId, const char* action) {
+    try {
+        MatlabBridge::Instance().RunHipProcessAction(action, sessionId);
+        return 0;
+    } catch (...) {
+        return -1;
     }
 }

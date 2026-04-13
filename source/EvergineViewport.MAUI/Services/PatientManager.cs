@@ -169,6 +169,18 @@ namespace EvergineViewport.MAUI.Services
                     epsilon));
         }
 
+        public async Task<int> InitializeSessionInMatlab(SessionModel session, string workingFolder, string caseName, int laterality, int preOpPostOp)
+        {
+            return await Task.Run(() =>
+                Native.Native_InitializeSession(session.Id, workingFolder, caseName, laterality, preOpPostOp));
+        }
+
+        public async Task<int> RunHipProcessAction(SessionModel session, string action)
+        {
+            return await Task.Run(() =>
+                Native.Native_RunHipProcessAction(session.Id, action));
+        }
+
         public void UpdateMeshTransform(MeshModel mesh, Matrix4x4 newTransform)
         {
             // Update local model

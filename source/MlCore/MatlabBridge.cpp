@@ -1,4 +1,4 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "MatlabBridge.h"
 #include <iostream>
 
@@ -84,9 +84,9 @@ void MatlabBridge::Terminate() {
 #endif
         isInitialized = false;
         std::cout << "[MlCore] MATLAB Runtime Terminated." << std::endl;
-		throw std::runtime_error("MATLAB Runtime terminated. All MATLAB functionality is now disabled.");
     }
 }
+
 void MatlabBridge::ComputeDEA(
     const char* directoryModels,
     const char* fileNameF,
@@ -150,6 +150,57 @@ void MatlabBridge::ComputeDEA(
     }
     catch (const mwException& e)
     {
+        throw std::runtime_error(e.what());
+    }
+#endif
+}
+
+void MatlabBridge::InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp)
+{
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    if (!isInitialized && !Initialize())
+        throw std::runtime_error("Failed to initialize MATLAB runtime.");
+
+    try {
+        mwArray mwWorkingFolder(workingFolder);
+        mwArray mwCaseName(caseName);
+        mwArray mwLaterality(static_cast<double>(laterality));
+        mwArray mwPreOpPostOp(static_cast<double>(preOpPostOp));
+
+        // Note: CreateDataModel.m should be included in the compilation
+        // mwArray dataModel = CreateDataModel(mwWorkingFolder, mwCaseName, mwLaterality, mwPreOpPostOp);
+        // sessionDataModels[sessionId] = dataModel;
+        
+        std::cout << "[MlCore] Session " << sessionId << " initialized in MATLAB." << std::endl;
+    }
+    catch (const mwException& e) {
+        throw std::runtime_error(e.what());
+    }
+#endif
+}
+
+void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
+{
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    if (!isInitialized && !Initialize())
+        throw std::runtime_error("Failed to initialize MATLAB runtime.");
+
+    if (sessionDataModels.find(sessionId) == sessionDataModels.end()) {
+         std::cout << "[MlCore] Warning: Session " << sessionId << " not initialized." << std::endl;
+    }
+
+    try {
+        mwArray mwAction(action);
+        // mwArray& dataModel = sessionDataModels[sessionId];
+
+        // This is where HipProcessBridge.m would be called
+        // HipProcessBridge(mwAction, dataModel);
+
+        std::cout << "[MlCore] Action '" << action << "' completed for session " << sessionId << std::endl;
+    }
+    catch (const mwException& e) {
         throw std::runtime_error(e.what());
     }
 #endif

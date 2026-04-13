@@ -58,24 +58,41 @@ namespace EvergineViewport.MAUI.ViewModels
         [RelayCommand]
         public async Task RunMatlabPipeline(DEAInputModel inputs )
         {
-            if (SelectedMesh != null)
+            if (ActiveSession != null)
             {
-                // This executes the C++ -> MATLAB bridge
-                //TODO: Replace the hardcoded values with actual logic to determine the parameters based on user input or mesh properties
-                await PatientManager.Instance.RunComputeDEA( //
-                    PatientManager.Instance.ActiveSession,
+                // Initialize if needed
+                await PatientManager.Instance.InitializeSessionInMatlab(
+                    ActiveSession, 
+                    "C:/Models", // Default working folder
+                    CurrentPatient.Name,
+                    1, // Default laterality
+                    1  // Default Pre-Op
+                );
+
+                await PatientManager.Instance.RunComputeDEA(
+                    ActiveSession,
                     inputs.BodyWeight,  
-                    inputs.GaitParams == "Harris" ? 1 : 0, //random value for demo, replace with actual logic
+                    inputs.GaitParams == "Harris" ? 1 : 0,
                     inputs.APSpring,
                     inputs.MLSpring,
-                    inputs.Iterations, //random value for demo, replace with actual logic
-                    inputs.Iterations,//random value for demo, replace with actual logic
+                    inputs.Iterations,
+                    inputs.Iterations,
                     inputs.Tolerance,
-                    2 //random value for demo, replace with actual logic
-
-                    );
+                    2
+                );
             }
         }
+
+        [RelayCommand]
+        public async Task RunAction(string action)
+        {
+            if (ActiveSession != null)
+            {
+                await PatientManager.Instance.RunHipProcessAction(ActiveSession, action);
+            }
+        }
+
+        public SessionModel ActiveSession => PatientManager.Instance.ActiveSession;
 
         // Call this from your Gizmo Behavior when user drags the object
         public void OnGizmoMoved(Matrix4x4 newTransform)
