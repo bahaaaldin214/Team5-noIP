@@ -1,4 +1,4 @@
-﻿#include "pao_core.h"
+#include "pao_core.h"
 #include "DataManager.h"
 #include "../MlCore/MatlabBridge.h" // Link to the Bridge
 
@@ -26,67 +26,81 @@ void Native_UpdateTransform(int meshId, float* matrixArray) {
     }
 }
 
-
-int Native_RunPipeline_ComputeDEA(
-    int sessionId,
-    double bodyWeight,
-    int gaitProfile,
-    double apSpring,
-    double mlSpring,
-    double maxStep,
-    int maxIterations,
-    double tol,
-    double epsilon)
-{
-    try
-    {
-        auto session = DataManager::Instance().GetSession(sessionId);
-        if (!session)
-            return -1;
-
-        // Example: find named meshes in the session
-        std::string femurPath, femurSbPath, femurCPath;
-        std::string pelvisPath, pelvisSbPath, pelvisCPath;
-
-        for (const auto& kv : session->meshes)
-        {
-            const auto& mesh = kv.second;
-            if (mesh->name == "Femur") femurPath = mesh->filePath;
-            else if (mesh->name == "FemurSB") femurSbPath = mesh->filePath;
-            else if (mesh->name == "FemurC") femurCPath = mesh->filePath;
-            else if (mesh->name == "Pelvis") pelvisPath = mesh->filePath;
-            else if (mesh->name == "PelvisSB") pelvisSbPath = mesh->filePath;
-            else if (mesh->name == "PelvisC") pelvisCPath = mesh->filePath;
+int Native_InitializeSession(SessionData data) {
+    try {
+        auto session = DataManager::Instance().GetSession(data.sessionId);
+        if (session) {
+            session->workingFolder = data.workingFolder;
+            session->caseName = data.caseName;
+            session->laterality = data.laterality;
+            session->preOpOrPostOp = data.preOpOrPostOp;
         }
 
-        if (femurPath.empty() || pelvisPath.empty())
-            return -2;
+        MatlabBridge::Instance().InitializeSession(data.sessionId, data.workingFolder, data.caseName, data.laterality, data.preOpOrPostOp);
+        
+        // Push initial DEA parameters too
+        Native_UpdateSession(data);
+        
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_InitializeSession failed: " << ex.what() << std::endl;
+        return -1;
+    } catch (...) {
+        std::cerr << "[CpCore] Native_InitializeSession failed: unknown exception" << std::endl;
+        return -1;
+    }
+}
 
-        if (!MatlabBridge::Instance().Initialize())
-            return -3;
+int Native_UpdateSession(SessionData data) {
+    try {
+        auto session = DataManager::Instance().GetSession(data.sessionId);
+        if (session) {
+            session->workingFolder = data.workingFolder;
+            session->caseName = data.caseName;
+            session->laterality = data.laterality;
+            session->preOpOrPostOp = data.preOpOrPostOp;
+        }
 
-        MatlabBridge::Instance().ComputeDEA(
-            "C:/models",   // or derive from paths
-            femurPath.c_str(),
-            femurSbPath.c_str(),
-            femurCPath.c_str(),
-            pelvisPath.c_str(),
-            pelvisSbPath.c_str(),
-            pelvisCPath.c_str(),
-            bodyWeight,
-            gaitProfile,
-            apSpring,
-            mlSpring,
-            maxStep,
-            maxIterations,
-            tol,
-            epsilon
-        );
+        // Sync with MATLAB DataModel
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "workingFolder", data.workingFolder);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "CaseName", data.caseName);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "LateralityValue", (double)data.laterality);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "PreOpOrPostOp", (double)data.preOpOrPostOp);
+
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "bodyWeight", data.bodyWeight);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "apSpring", data.apSpring);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "mlSpring", data.mlSpring);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "tol", data.tolerance);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "maxIterations", (double)data.iterations);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "gaitParams", data.gaitParams);
 
         return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_UpdateSession failed: " << ex.what() << std::endl;
+        return -1;
+    } catch (...) {
+        std::cerr << "[CpCore] Native_UpdateSession failed: unknown exception" << std::endl;
+        return -1;
     }
-    catch (...)
-    {
-        return -100;
+}
+
+int Native_RunHipProcessAction(int sessionId, const char* action) {
+    try {
+        MatlabBridge::Instance().RunHipProcessAction(action, sessionId);
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_RunHipProcessAction failed: " << ex.what() << std::endl;
+        return -1;
+    } catch (...) {
+        std::cerr << "[CpCore] Native_RunHipProcessAction failed: unknown exception" << std::endl;
+        return -1;
     }
+}
+
+void Native_SetSessionPropertyString(int sessionId, const char* name, const char* value) {
+    MatlabBridge::Instance().SetSessionProperty(sessionId, name, value);
+}
+
+void Native_SetSessionPropertyDouble(int sessionId, const char* name, double value) {
+    MatlabBridge::Instance().SetSessionProperty(sessionId, name, value);
 }

@@ -36,6 +36,6 @@ namespace EvergineViewport.MAUI.Models
         // GaitParams: which published gait loading dataset to use.
         // "Bergmann" and "Harris" are the two sets in the original
         // MATLAB code. "Custom" would let a researcher supply their own.
-        public string GaitParams { get; set; } = "Bergmann";
+        public string GaitParams { get; set; } = "Harris";
     }
 }

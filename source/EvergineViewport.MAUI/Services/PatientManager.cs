@@ -1,4 +1,4 @@
-﻿using EvergineViewport.MAUI.Models;
+using EvergineViewport.MAUI.Models;
 using Microsoft.Maui.ApplicationModel; // Required for MainThread
 using System.Collections.ObjectModel;
 using System.Numerics;
@@ -145,28 +145,84 @@ namespace EvergineViewport.MAUI.Services
             return mesh;
         }
 
-        public async Task<int> RunComputeDEA(
-            SessionModel session,
-            double bodyWeight,
-            int gaitProfile,
-            double apSpring,
-            double mlSpring,
-            double maxStep,
-            int maxIterations,
-            double tol,
-            double epsilon)
+        private SessionData CreateSessionData(SessionModel session)
+        {
+            return new SessionData
+            {
+                SessionId = session.Id,
+                WorkingFolder = session.WorkingFolder,
+                CaseName = session.CaseName,
+                Laterality = session.Laterality,
+                PreOpOrPostOp = session.PreOpOrPostOp,
+                BodyWeight = session.DEAInput.BodyWeight,
+                APSpring = session.DEAInput.APSpring,
+                MLSpring = session.DEAInput.MLSpring,
+                Tolerance = session.DEAInput.Tolerance,
+                Iterations = session.DEAInput.Iterations,
+                GaitParams = session.DEAInput.GaitParams
+            };
+        }
+
+        private static PipelineStepResult BuildActionResult(string action, int nativeCode)
+        {
+            bool success = nativeCode == 0;
+            string message = success
+                ? $"Action '{action}' completed successfully."
+                : $"Action '{action}' failed with native return code {nativeCode}.";
+
+            return PipelineStepResult.Create(action, success, nativeCode, message);
+        }
+
+        public async Task<PipelineStepResult> RunComputeDEA(SessionModel session)
+        {
+            return await RunHipProcessAction(session, "DEARun");
+        }
+
+        public async Task<PipelineStepResult> InitializeSessionInMatlab(SessionModel session)
         {
             return await Task.Run(() =>
-                Native.Native_RunPipeline_ComputeDEA(
-                    session.Id,
-                    bodyWeight,
-                    gaitProfile,
-                    apSpring,
-                    mlSpring,
-                    maxStep,
-                    maxIterations,
-                    tol,
-                    epsilon));
+            {
+                if (session == null)
+                {
+                    return PipelineStepResult.Create(
+                        stepName: "InitializeSessionInMatlab",
+                        success: false,
+                        nativeCode: -1,
+                        message: "Active session is required.");
+                }
+
+                int nativeCode = Native.Native_InitializeSession(CreateSessionData(session));
+                return BuildActionResult("InitializeSessionInMatlab", nativeCode);
+            });
+        }
+
+        public async Task<PipelineStepResult> RunHipProcessAction(SessionModel session, string action)
+        {
+            return await Task.Run(() =>
+            {
+                if (session == null)
+                {
+                    return PipelineStepResult.Create(
+                        stepName: action,
+                        success: false,
+                        nativeCode: -1,
+                        message: "Active session is required.");
+                }
+
+                // Always sync before running an action to be safe
+                int syncCode = Native.Native_UpdateSession(CreateSessionData(session));
+                if (syncCode != 0)
+                {
+                    return PipelineStepResult.Create(
+                        stepName: action,
+                        success: false,
+                        nativeCode: syncCode,
+                        message: $"Failed to sync session data before action '{action}'.");
+                }
+
+                int actionCode = Native.Native_RunHipProcessAction(session.Id, action);
+                return BuildActionResult(action, actionCode);
+            });
         }
 
         public void UpdateMeshTransform(MeshModel mesh, Matrix4x4 newTransform)

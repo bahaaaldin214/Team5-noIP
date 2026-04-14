@@ -106,6 +106,10 @@ StyleCopReport.xml
 *.vssscc
 .builds
 *.pidb
+*.vspscc
+*.vssscc
+.builds
+*.pidb
 *.svclog
 *.scc
 
@@ -422,3 +426,8 @@ temp
 /source/EvergineViewport.MAUI/Platforms/MacCatalyst/out/build/x64-Debug/CMakeFiles/cmake.check_cache
 /source/EvergineViewport.MAUI/Platforms/MacCatalyst/out/build/x64-Debug/CMakeFiles/CMakeConfigureLog.yaml
 /source/out/*
+
+# Local environment
+env/
+
+!/source/MatlabCompilations/

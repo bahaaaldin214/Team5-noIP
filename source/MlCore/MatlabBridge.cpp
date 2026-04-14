@@ -1,8 +1,6 @@
-﻿#include "stdafx.h"
+#include "stdafx.h"
 #include "MatlabBridge.h"
 #include <iostream>
-
-
 
 MatlabBridge& MatlabBridge::Instance() {
     static MatlabBridge instance;
@@ -13,11 +11,10 @@ MatlabBridge& MatlabBridge::Instance() {
 
 static int MyPrintHandler(const char* s) {
 #if defined(_WIN32)
-    // Forward to Visual Studio Output window for debugging
     OutputDebugStringA(s);
 #endif
-    std::cout << s << std::endl; // Also print to console
-    return strlen(s); // return number of chars "written"
+    std::cout << s << std::endl;
+    return static_cast<int>(strlen(s));
 }
 
 static int MyErrorHandler(const char* s) {
@@ -25,21 +22,10 @@ static int MyErrorHandler(const char* s) {
     OutputDebugStringA(s);
 #endif
     std::cerr << s << std::endl;
-    return strlen(s);
-}
-
-
-mwArray CreateVWStruct(const char* filePath) {
-    const char* fields[] = { "ActiveFile", "CurrentAxes" };
-    mwArray vwStruct(1, 1, 2, fields);
-    vwStruct.Get("ActiveFile", 1, 1).Set(mwArray(filePath));
-    vwStruct.Get("CurrentAxes", 1, 1).Set(mwArray(0));
-    return vwStruct;
+    return static_cast<int>(strlen(s));
 }
 
 #endif // USE_MATLAB
-
-
 
 bool MatlabBridge::Initialize() {
     std::lock_guard<std::mutex> lock(_mtx);
@@ -57,21 +43,20 @@ bool MatlabBridge::Initialize() {
         return false;
     }
 
-    if (!ComputeDEA2024bInitializeWithHandlers(MyPrintHandler, MyErrorHandler)) {
-        std::cerr << "[MlCore] Error: ComputeDEA2024bInitialize failed." << std::endl;
+    // Using macros from current.h
+    if (!ML_InitializeWithHandlers(MyErrorHandler, MyPrintHandler)) {
+        std::cerr << "[MlCore] Error: ML_Initialize failed." << std::endl;
         const char* msg = mclGetLastErrorMessage();
-        std::cerr << msg << std::endl;
+        if (msg) std::cerr << msg << std::endl;
         return false;
     }
 
     isInitialized = true;
-    std::cout << "[MlCore] MATLAB Runtime Initialized." << std::endl;
+    std::cout << "[MlCore] MATLAB Runtime Initialized using library: " << ML_STRINGIFY(MATLAB_LIB_NAME) << std::endl;
     return true;
 
 #else
-    // Dummy implementation when MATLAB is not available
     std::cerr << "[MlCore] WARNING: MATLAB is disabled. Initialize() bypassed." << std::endl;
-	throw std::runtime_error("MATLAB functionality is disabled. Cannot initialize.");
     return false;
 #endif
 }
@@ -80,77 +65,80 @@ void MatlabBridge::Terminate() {
     std::lock_guard<std::mutex> lock(_mtx);
     if (isInitialized) {
 #ifdef USE_MATLAB
-        ComputeDEA2024bTerminate();
+        ML_Terminate();
 #endif
         isInitialized = false;
         std::cout << "[MlCore] MATLAB Runtime Terminated." << std::endl;
-		throw std::runtime_error("MATLAB Runtime terminated. All MATLAB functionality is now disabled.");
     }
 }
-void MatlabBridge::ComputeDEA(
-    const char* directoryModels,
-    const char* fileNameF,
-    const char* fileNameFSB,
-    const char* fileNameFC,
-    const char* fileNameP,
-    const char* fileNamePSB,
-    const char* fileNamePC,
-    double bodyWeight,
-    int gaitProfile,
-    double apSpring,
-    double mlSpring,
-    double maxStep,
-    int maxIterations,
-    double tol,
-    double epsilon)
+
+void MatlabBridge::InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp)
 {
     std::lock_guard<std::mutex> lock(_mtx);
-
-#ifndef USE_MATLAB
-    throw std::runtime_error("MATLAB functionality is disabled.");
-#else
+#ifdef USE_MATLAB
     if (!isInitialized && !Initialize())
         throw std::runtime_error("Failed to initialize MATLAB runtime.");
 
-    try
-    {
-        mwArray mwDirectoryModels(directoryModels);
-        mwArray mwFileNameF(fileNameF);
-        mwArray mwFileNameFSB(fileNameFSB);
-        mwArray mwFileNameFC(fileNameFC);
-        mwArray mwFileNameP(fileNameP);
-        mwArray mwFileNamePSB(fileNamePSB);
-        mwArray mwFileNamePC(fileNamePC);
-        mwArray mwBodyWeight(bodyWeight);
-        mwArray mwGaitProfile(static_cast<double>(gaitProfile));
-        mwArray mwAPspring(apSpring);
-        mwArray mwMLspring(mlSpring);
-        mwArray mwMaxStep(maxStep);
-        mwArray mwMaxIterations(static_cast<double>(maxIterations));
-        mwArray mwTol(tol);
-        mwArray mwEpsilon(epsilon);
-
-        ComputeDEAUpdated_R2024b(
-            mwDirectoryModels,
-            mwFileNameF,
-            mwFileNameFSB,
-            mwFileNameFC,
-            mwFileNameP,
-            mwFileNamePSB,
-            mwFileNamePC,
-            mwBodyWeight,
-            mwGaitProfile,
-            mwAPspring,
-            mwMLspring,
-            mwMaxStep,
-            mwMaxIterations,
-            mwTol,
-            mwEpsilon
-        );
+    try {
+        // Create the C++ wrapper object which will trigger MATLAB side creation
+        auto model = std::make_shared<DataModel>(workingFolder, caseName, laterality, preOpPostOp);
+        sessionDataModels[sessionId] = model;
+        
+        std::cout << "[MlCore] Session " << sessionId << " initialized in MATLAB." << std::endl;
     }
-    catch (const mwException& e)
-    {
-        throw std::runtime_error(e.what());
+    catch (const std::exception& e) {
+        throw std::runtime_error(std::string("InitializeSession Failed: ") + e.what());
+    }
+#endif
+}
+
+void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
+{
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    if (!isInitialized && !Initialize())
+        throw std::runtime_error("Failed to initialize MATLAB runtime.");
+
+    auto it = sessionDataModels.find(sessionId);
+    if (it == sessionDataModels.end()) {
+         std::cerr << "[MlCore] Error: Session " << sessionId << " not initialized." << std::endl;
+         return;
+    }
+
+    try {
+        mwArray mwAction(action);
+        const mwArray& dataModel = it->second->GetInstance();
+
+        // Call the main dispatcher function (e.g. HipProcessBridge)
+        // ML_Call is defined as a macro for the library name in current.h
+        // We pass an empty mwArray for varargin.
+        mwArray out; // To catch dummy output
+        ML_Call(1, out, mwAction, dataModel, mwArray());
+
+        std::cout << "[MlCore] Action '" << action << "' completed for session " << sessionId << std::endl;
+    }
+    catch (const mwException& e) {
+        throw std::runtime_error(std::string("RunHipProcessAction Failed: ") + e.what());
+    }
+#endif
+}
+
+void MatlabBridge::SetSessionProperty(int sessionId, const char* name, const char* value) {
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    auto it = sessionDataModels.find(sessionId);
+    if (it != sessionDataModels.end()) {
+        it->second->SetProperty(name, value);
+    }
+#endif
+}
+
+void MatlabBridge::SetSessionProperty(int sessionId, const char* name, double value) {
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    auto it = sessionDataModels.find(sessionId);
+    if (it != sessionDataModels.end()) {
+        it->second->SetProperty(name, value);
     }
 #endif
 }
