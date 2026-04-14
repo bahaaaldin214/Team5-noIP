@@ -56,33 +56,22 @@ namespace EvergineViewport.MAUI.ViewModels
         }
 
         [RelayCommand]
-        public async Task RunMatlabPipeline(DEAInputModel inputs )
+        public async Task RunMatlabPipeline(DEAInputModel inputs)
         {
             if (ActiveSession != null)
             {
-                // Initialize if needed
-                await PatientManager.Instance.InitializeSessionInMatlab(
-                    ActiveSession, 
-                    "C:/Models", // Default working folder
-                    CurrentPatient.Name,
-                    1, // Default laterality
-                    1  // Default Pre-Op
-                );
+                // Update Session Model with user inputs before running
+                ActiveSession.DEAInput = inputs;
+                ActiveSession.WorkingFolder = "C:/Models"; // Default or from config
+                ActiveSession.CaseName = CurrentPatient?.Name ?? "Unknown";
 
-                await PatientManager.Instance.RunComputeDEA(
-                    ActiveSession,
-                    inputs.BodyWeight,  
-                    inputs.GaitParams == "Harris" ? 1 : 0,
-                    inputs.APSpring,
-                    inputs.MLSpring,
-                    inputs.Iterations,
-                    inputs.Iterations,
-                    inputs.Tolerance,
-                    2
-                );
+                // 1. Initialize (or Update) session in MATLAB
+                await PatientManager.Instance.InitializeSessionInMatlab(ActiveSession);
+
+                // 2. Run the DEA action
+                await PatientManager.Instance.RunComputeDEA(ActiveSession);
             }
         }
-
         [RelayCommand]
         public async Task RunAction(string action)
         {

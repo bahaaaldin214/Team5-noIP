@@ -145,43 +145,48 @@ namespace EvergineViewport.MAUI.Services
             return mesh;
         }
 
-        public async Task<int> RunComputeDEA(
-            SessionModel session,
-            double bodyWeight,
-            int gaitProfile,
-            double apSpring,
-            double mlSpring,
-            double maxStep,
-            int maxIterations,
-            double tol,
-            double epsilon)
+        private SessionData CreateSessionData(SessionModel session)
+        {
+            return new SessionData
+            {
+                SessionId = session.Id,
+                WorkingFolder = session.WorkingFolder,
+                CaseName = session.CaseName,
+                Laterality = session.Laterality,
+                PreOpOrPostOp = session.PreOpOrPostOp,
+                BodyWeight = session.DEAInput.BodyWeight,
+                APSpring = session.DEAInput.APSpring,
+                MLSpring = session.DEAInput.MLSpring,
+                Tolerance = session.DEAInput.Tolerance,
+                Iterations = session.DEAInput.Iterations,
+                GaitParams = session.DEAInput.GaitParams
+            };
+        }
+
+        public async Task<int> RunComputeDEA(SessionModel session)
         {
             return await Task.Run(() => {
-                // Set all properties genericly on the session's DataModel
-                Native.Native_SetSessionPropertyDouble(session.Id, "bodyWeight", bodyWeight);
-                Native.Native_SetSessionPropertyDouble(session.Id, "gaitProfile", gaitProfile);
-                Native.Native_SetSessionPropertyDouble(session.Id, "apSpring", apSpring);
-                Native.Native_SetSessionPropertyDouble(session.Id, "mlSpring", mlSpring);
-                Native.Native_SetSessionPropertyDouble(session.Id, "maxStep", maxStep);
-                Native.Native_SetSessionPropertyDouble(session.Id, "maxIterations", maxIterations);
-                Native.Native_SetSessionPropertyDouble(session.Id, "tol", tol);
-                Native.Native_SetSessionPropertyDouble(session.Id, "epsilon", epsilon);
+                // Sync latest C# model state to C++
+                Native.Native_UpdateSession(CreateSessionData(session));
 
                 // Now trigger the action
                 return Native.Native_RunHipProcessAction(session.Id, "DEARun");
             });
         }
 
-        public async Task<int> InitializeSessionInMatlab(SessionModel session, string workingFolder, string caseName, int laterality, int preOpPostOp)
+        public async Task<int> InitializeSessionInMatlab(SessionModel session)
         {
             return await Task.Run(() =>
-                Native.Native_InitializeSession(session.Id, workingFolder, caseName, laterality, preOpPostOp));
+                Native.Native_InitializeSession(CreateSessionData(session)));
         }
 
         public async Task<int> RunHipProcessAction(SessionModel session, string action)
         {
-            return await Task.Run(() =>
-                Native.Native_RunHipProcessAction(session.Id, action));
+            return await Task.Run(() => {
+                // Always sync before running an action to be safe
+                Native.Native_UpdateSession(CreateSessionData(session));
+                return Native.Native_RunHipProcessAction(session.Id, action);
+            });
         }
 
         public void UpdateMeshTransform(MeshModel mesh, Matrix4x4 newTransform)

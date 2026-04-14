@@ -3,6 +3,23 @@ using System.Runtime.InteropServices;
 
 namespace EvergineViewport.MAUI.Services
 {
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    public struct SessionData
+    {
+        public int SessionId;
+        public string WorkingFolder;
+        public string CaseName;
+        public int Laterality;
+        public int PreOpOrPostOp;
+
+        // DEA Parameters
+        public double BodyWeight;
+        public double APSpring;
+        public double MLSpring;
+        public double Tolerance;
+        public int Iterations;
+        public string GaitParams;
+    }
 
     public static class Native
     {
@@ -38,7 +55,10 @@ namespace EvergineViewport.MAUI.Services
         public static extern void Native_UpdateTransform(int meshId, [In] float[] matrixArray);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int Native_InitializeSession(int sessionId, string workingFolder, string caseName, int laterality, int preOpPostOp);
+        public static extern int Native_InitializeSession(SessionData data);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Native_UpdateSession(SessionData data);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Native_RunHipProcessAction(int sessionId, string action);

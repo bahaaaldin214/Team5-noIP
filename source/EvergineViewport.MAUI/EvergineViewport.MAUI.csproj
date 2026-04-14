@@ -1,8 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net9.0-windows10.0.19041.0</TargetFrameworks>
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net9.0-maccatalyst</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">net9.0-windows10.0.19041.0</TargetFrameworks>
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">net9.0-maccatalyst</TargetFrameworks>
 		<OutputType>Exe</OutputType>
 		<RootNamespace>EvergineViewport.MAUI</RootNamespace>
 		<UseMaui>true</UseMaui>
@@ -114,10 +114,6 @@
 		<PackageReference Include="CommunityToolkit.Maui" Version="12.2.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
 
-		<PackageReference Include="Evergine.WinUI" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
-		<PackageReference Include="Evergine.XAudio2" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-windows'))" />
-
-		<PackageReference Include="Evergine.Metal" Version="2025.10.21.59" Condition="$(TargetFramework.Contains('-maccatalyst'))" />
 		<PackageReference Include="Evergine.HLSLEverywhere" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets.Maui" Version="2025.10.21.59" />

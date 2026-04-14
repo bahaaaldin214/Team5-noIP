@@ -26,17 +26,50 @@ void Native_UpdateTransform(int meshId, float* matrixArray) {
     }
 }
 
-int Native_InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp) {
+int Native_InitializeSession(SessionData data) {
     try {
-        auto session = DataManager::Instance().GetSession(sessionId);
+        auto session = DataManager::Instance().GetSession(data.sessionId);
         if (session) {
-            session->workingFolder = workingFolder;
-            session->caseName = caseName;
-            session->laterality = laterality;
-            session->preOpOrPostOp = preOpPostOp;
+            session->workingFolder = data.workingFolder;
+            session->caseName = data.caseName;
+            session->laterality = data.laterality;
+            session->preOpOrPostOp = data.preOpOrPostOp;
         }
 
-        MatlabBridge::Instance().InitializeSession(sessionId, workingFolder, caseName, laterality, preOpPostOp);
+        MatlabBridge::Instance().InitializeSession(data.sessionId, data.workingFolder, data.caseName, data.laterality, data.preOpOrPostOp);
+        
+        // Push initial DEA parameters too
+        Native_UpdateSession(data);
+        
+        return 0;
+    } catch (...) {
+        return -1;
+    }
+}
+
+int Native_UpdateSession(SessionData data) {
+    try {
+        auto session = DataManager::Instance().GetSession(data.sessionId);
+        if (session) {
+            session->workingFolder = data.workingFolder;
+            session->caseName = data.caseName;
+            session->laterality = data.laterality;
+            session->preOpOrPostOp = data.preOpOrPostOp;
+        }
+
+        // Sync with MATLAB DataModel
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "workingFolder", data.workingFolder);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "CaseName", data.caseName);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "LateralityValue", (double)data.laterality);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "PreOpOrPostOp", (double)data.preOpOrPostOp);
+
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "bodyWeight", data.bodyWeight);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "apSpring", data.apSpring);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "mlSpring", data.mlSpring);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "tol", data.tolerance);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "maxIterations", (double)data.iterations);
+        MatlabBridge::Instance().SetSessionProperty(data.sessionId, "gaitParams", data.gaitParams);
+
         return 0;
     } catch (...) {
         return -1;

@@ -23,6 +23,15 @@ namespace EvergineViewport.MAUI.Models
         public int Id { get; set; }
         public string Name { get; set; } // e.g., "Pre-Op"
         public ObservableCollection<MeshModel> Meshes { get; set; } = new();
+
+        // MATLAB Pipeline Properties
+        public string WorkingFolder { get; set; } = "";
+        public string CaseName { get; set; } = "";
+        public int Laterality { get; set; } = 1; // 1: Left, 2: Right, etc.
+        public int PreOpOrPostOp { get; set; } = 1; // 1: Pre, 2: Post
+
+        // DEA Configuration
+        public DEAInputModel DEAInput { get; set; } = new();
     }
 
     public class PatientModel : ObservableObject
@@ -30,6 +39,9 @@ namespace EvergineViewport.MAUI.Models
         public int Id { get; set; }
         public string Name { get; set; }
         public string MRN { get; set; }
-        public ObservableCollection<SessionModel> Sessions { get; set; } = new(); //pre op, post op, threads if we get to it 
-    }
-}
+
+        // FUTURE: BodyWeight should probably move here from DEAInputModel 
+        // as it is a patient characteristic, not a session/algorithm parameter.
+
+        public ObservableCollection<SessionModel> Sessions { get; set; } = new(); //pre op, post op, threads if we get to it. Although in one of the meeting we found out that realistically only one session per patient would be ran 
+    }}

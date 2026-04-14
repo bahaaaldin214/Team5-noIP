@@ -20,6 +20,25 @@
 
 extern "C" {
 
+// Data Transfer Struct for Sessions
+#pragma pack(push, 1)
+struct SessionData {
+    int sessionId;
+    const char* workingFolder;
+    const char* caseName;
+    int laterality;
+    int preOpOrPostOp;
+
+    // DEA Parameters
+    double bodyWeight;
+    double apSpring;
+    double mlSpring;
+    double tolerance;
+    int iterations;
+    const char* gaitParams;
+};
+#pragma pack(pop)
+
 // Data Management API
 CP_API int Native_CreatePatient(const char* name, const char* mrn);
 CP_API int Native_CreateSession(int patientId, const char* name);
@@ -29,7 +48,8 @@ CP_API int Native_AddMesh(int sessionId, const char* name, const char* path);
 CP_API void Native_UpdateTransform(int meshId, float* matrixArray);
 
 // Pipeline API
-CP_API int Native_InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp);
+CP_API int Native_InitializeSession(SessionData data);
+CP_API int Native_UpdateSession(SessionData data);
 CP_API int Native_RunHipProcessAction(int sessionId, const char* action);
 
 // Generic Property API

@@ -1,5 +1,6 @@
 
 using CommunityToolkit.Maui;
+using EvergineViewport.MAUI.Services;
 using EvergineViewport.MAUI.ViewModels;
 using Main.Evergine;
 using Microsoft.Extensions.Logging;
@@ -30,6 +31,7 @@ namespace Main
 
 #if DEBUG
             builder.Logging.AddDebug();
+            Native.DebugDependencies();
 #endif
 
             return builder.Build();
