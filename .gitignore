@@ -429,3 +429,5 @@ temp
 
 # Local environment
 env/
+
+!/source/MatlabCompilations/

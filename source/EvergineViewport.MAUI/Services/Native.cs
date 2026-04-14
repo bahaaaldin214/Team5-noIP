@@ -26,19 +26,6 @@ namespace EvergineViewport.MAUI.Services
         }
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
-        public static extern int Native_RunPipeline_ComputeDEA(
-            int sessionId,
-            double bodyWeight,
-            int gaitProfile,
-            double apSpring,
-            double mlSpring,
-            double maxStep,
-            int maxIterations,
-            double tol,
-            double epsilon);
-
-
-        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Native_CreatePatient(string name, string mrn);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
@@ -55,5 +42,11 @@ namespace EvergineViewport.MAUI.Services
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         public static extern int Native_RunHipProcessAction(int sessionId, string action);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Native_SetSessionPropertyString(int sessionId, string name, string value);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern void Native_SetSessionPropertyDouble(int sessionId, string name, double value);
     }
 }

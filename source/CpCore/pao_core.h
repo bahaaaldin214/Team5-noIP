@@ -29,18 +29,11 @@ CP_API int Native_AddMesh(int sessionId, const char* name, const char* path);
 CP_API void Native_UpdateTransform(int meshId, float* matrixArray);
 
 // Pipeline API
-CP_API int Native_RunPipeline_ComputeDEA(
-    int sessionId,
-    double bodyWeight,
-    int gaitProfile,
-    double apSpring,
-    double mlSpring,
-    double maxStep,
-    int maxIterations,
-    double tol,
-    double epsilon);
-
 CP_API int Native_InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp);
 CP_API int Native_RunHipProcessAction(int sessionId, const char* action);
+
+// Generic Property API
+CP_API void Native_SetSessionPropertyString(int sessionId, const char* name, const char* value);
+CP_API void Native_SetSessionPropertyDouble(int sessionId, const char* name, double value);
 
 } // extern "C"

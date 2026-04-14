@@ -1,6 +1,9 @@
 cmake_minimum_required(VERSION 3.14)
 project(Team5Project)
 
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 message(STATUS "System architecture: ${CMAKE_SYSTEM_PROCESSOR}")
 
 if(WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64")
@@ -35,6 +38,7 @@ file(GLOB MATLAB_GENERATED_LIBS
 
 add_library(MatlabBridge SHARED
     MlCore/MatlabBridge.cpp
+    MlCore/DataModel.cpp
  "MatlabCompilations/current.h")
 
 target_include_directories(MatlabBridge PRIVATE
@@ -101,6 +105,8 @@ add_library(CpCore SHARED
     CpCore/DataManager.cpp
     CpCore/pao_core.cpp
  "MatlabCompilations/current.h")
+
+target_compile_definitions(CpCore PRIVATE CPCORE_EXPORTS)
 
 target_include_directories(CpCore PRIVATE
     "${CMAKE_SOURCE_DIR}/CpCore"

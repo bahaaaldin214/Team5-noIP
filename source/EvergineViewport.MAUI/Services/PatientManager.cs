@@ -1,4 +1,4 @@
-﻿using EvergineViewport.MAUI.Models;
+using EvergineViewport.MAUI.Models;
 using Microsoft.Maui.ApplicationModel; // Required for MainThread
 using System.Collections.ObjectModel;
 using System.Numerics;
@@ -156,17 +156,20 @@ namespace EvergineViewport.MAUI.Services
             double tol,
             double epsilon)
         {
-            return await Task.Run(() =>
-                Native.Native_RunPipeline_ComputeDEA(
-                    session.Id,
-                    bodyWeight,
-                    gaitProfile,
-                    apSpring,
-                    mlSpring,
-                    maxStep,
-                    maxIterations,
-                    tol,
-                    epsilon));
+            return await Task.Run(() => {
+                // Set all properties genericly on the session's DataModel
+                Native.Native_SetSessionPropertyDouble(session.Id, "bodyWeight", bodyWeight);
+                Native.Native_SetSessionPropertyDouble(session.Id, "gaitProfile", gaitProfile);
+                Native.Native_SetSessionPropertyDouble(session.Id, "apSpring", apSpring);
+                Native.Native_SetSessionPropertyDouble(session.Id, "mlSpring", mlSpring);
+                Native.Native_SetSessionPropertyDouble(session.Id, "maxStep", maxStep);
+                Native.Native_SetSessionPropertyDouble(session.Id, "maxIterations", maxIterations);
+                Native.Native_SetSessionPropertyDouble(session.Id, "tol", tol);
+                Native.Native_SetSessionPropertyDouble(session.Id, "epsilon", epsilon);
+
+                // Now trigger the action
+                return Native.Native_RunHipProcessAction(session.Id, "DEARun");
+            });
         }
 
         public async Task<int> InitializeSessionInMatlab(SessionModel session, string workingFolder, string caseName, int laterality, int preOpPostOp)
