@@ -163,29 +163,65 @@ namespace EvergineViewport.MAUI.Services
             };
         }
 
-        public async Task<int> RunComputeDEA(SessionModel session)
+        private static PipelineStepResult BuildActionResult(string action, int nativeCode)
         {
-            return await Task.Run(() => {
-                // Sync latest C# model state to C++
-                Native.Native_UpdateSession(CreateSessionData(session));
+            bool success = nativeCode == 0;
+            string message = success
+                ? $"Action '{action}' completed successfully."
+                : $"Action '{action}' failed with native return code {nativeCode}.";
 
-                // Now trigger the action
-                return Native.Native_RunHipProcessAction(session.Id, "DEARun");
+            return PipelineStepResult.Create(action, success, nativeCode, message);
+        }
+
+        public async Task<PipelineStepResult> RunComputeDEA(SessionModel session)
+        {
+            return await RunHipProcessAction(session, "DEARun");
+        }
+
+        public async Task<PipelineStepResult> InitializeSessionInMatlab(SessionModel session)
+        {
+            return await Task.Run(() =>
+            {
+                if (session == null)
+                {
+                    return PipelineStepResult.Create(
+                        stepName: "InitializeSessionInMatlab",
+                        success: false,
+                        nativeCode: -1,
+                        message: "Active session is required.");
+                }
+
+                int nativeCode = Native.Native_InitializeSession(CreateSessionData(session));
+                return BuildActionResult("InitializeSessionInMatlab", nativeCode);
             });
         }
 
-        public async Task<int> InitializeSessionInMatlab(SessionModel session)
+        public async Task<PipelineStepResult> RunHipProcessAction(SessionModel session, string action)
         {
             return await Task.Run(() =>
-                Native.Native_InitializeSession(CreateSessionData(session)));
-        }
+            {
+                if (session == null)
+                {
+                    return PipelineStepResult.Create(
+                        stepName: action,
+                        success: false,
+                        nativeCode: -1,
+                        message: "Active session is required.");
+                }
 
-        public async Task<int> RunHipProcessAction(SessionModel session, string action)
-        {
-            return await Task.Run(() => {
                 // Always sync before running an action to be safe
-                Native.Native_UpdateSession(CreateSessionData(session));
-                return Native.Native_RunHipProcessAction(session.Id, action);
+                int syncCode = Native.Native_UpdateSession(CreateSessionData(session));
+                if (syncCode != 0)
+                {
+                    return PipelineStepResult.Create(
+                        stepName: action,
+                        success: false,
+                        nativeCode: syncCode,
+                        message: $"Failed to sync session data before action '{action}'.");
+                }
+
+                int actionCode = Native.Native_RunHipProcessAction(session.Id, action);
+                return BuildActionResult(action, actionCode);
             });
         }
 

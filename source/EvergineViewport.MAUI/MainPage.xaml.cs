@@ -409,66 +409,69 @@ namespace Main
         // ════════════════════════════════════════════════════════════════
 
         // Step 3 — Cartilage Projection
-        private void OnCartProjClicked(object sender, EventArgs e)
+        private async void OnCartProjClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 3: processing in background...");
-
-            Task.Run(() =>
-            {
-                Thread.Sleep(5000); // Simulate long-running operation
-                // TODO: await PatientManager.Instance.RunCartilageProjection();
-                Console.WriteLine("[STUB] Step 3: Cartilage Projection clicked — advancing to next step.");
-
-                var success = Random.Shared.NextDouble() > 0.50;
-                while (!success)
-                {
-                    Console.WriteLine("Simulated failure, retrying...");
-                    Thread.Sleep(2000);
-                    success = Random.Shared.NextDouble() > 0.50;
-                }
-
-                Dispatcher.Dispatch(() => OnStepCompleted(success));
-            });
+            //all await methods block the main thread, you can launch the loading screen before the next call and close it in the callbacks
+            await ExecutePipelineStepAsync(
+                "InitialCartilageProjection",
+                "Cartilage Projection",
+                onSuccess: r => {
+                    Console.WriteLine($"[SUCCESS] Cartilage Projection: {r.Message}");
+                    //show success, hide loading
+                    },
+                onFailure: r => {Console.WriteLine($"[FAILURE] Cartilage Projection: {r.Message}");
+                    //show failure, hide loading
+                    });
         }
 
         // Step 4 — Pelvis Alignment
-        private void OnPelvisAlignClicked(object sender, EventArgs e)
+        private async void OnPelvisAlignClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 4: Pelvis Alignment clicked — advancing to next step.");
-            // TODO: await PatientManager.Instance.RunPelvisAlignment();
-            OnStepCompleted(true);
+            await ExecutePipelineStepAsync(
+                "PelvisAlignment",
+                "Pelvis Alignment",
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Pelvis Alignment: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Pelvis Alignment: {r.Message}"));
         }
 
         // Step 5 — Femur Alignment
-        private void OnFemurAlignClicked(object sender, EventArgs e)
+        private async void OnFemurAlignClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 5: Femur Alignment clicked — advancing to next step.");
-            // TODO: await PatientManager.Instance.RunFemurAlignment();
-            OnStepCompleted(true);
+            await ExecutePipelineStepAsync(
+                "FemurAlignment",
+                "Femur Alignment",
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Femur Alignment: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Femur Alignment: {r.Message}"));
         }
 
         // Step 6 — Cut PAO Fragment
-        private void OnCutPaoClicked(object sender, EventArgs e)
+        private async void OnCutPaoClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 6: Cut PAO Fragment clicked — advancing to next step.");
-            // TODO: await PatientManager.Instance.RunCutPAO();
-            OnStepCompleted(true);
+            await ExecutePipelineStepAsync(
+                "PAO_Cut",
+                "Cut PAO Fragment",
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Cut PAO Fragment: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Cut PAO Fragment: {r.Message}"));
         }
 
         // Step 8 — Calculate Overexposures
-        private void OnCalcOverexposeClicked(object sender, EventArgs e)
+        private async void OnCalcOverexposeClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 8: Calculate Overexposures clicked — advancing to next step.");
-            // TODO: await PatientManager.Instance.RunCalcOverexposures();
-            OnStepCompleted(true);
+            await ExecutePipelineStepAsync(
+                "OverExposure",
+                "Calculate Overexposures",
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Calculate Overexposures: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Calculate Overexposures: {r.Message}"));
         }
 
         // Step 9 — Regional Contact Stresses
-        private void OnRegionalContactClicked(object sender, EventArgs e)
+        private async void OnRegionalContactClicked(object sender, EventArgs e)
         {
-            Console.WriteLine("[STUB] Step 9: Regional Contact Stresses clicked — pipeline complete.");
-            // TODO: await PatientManager.Instance.RunRegionalContactStresses();
-            OnStepCompleted(true);
+            await ExecutePipelineStepAsync(
+                "GenerateRegionalSubchondralBone",
+                "Regional Contact Stresses",
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Regional Contact Stresses: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Regional Contact Stresses: {r.Message}"));
         }
 
         // ── Misc handlers  ────────────────────────────────────
@@ -495,9 +498,42 @@ namespace Main
 
             // TODO: replace the Console.WriteLines above with the real call:
             // await PatientManager.Instance.RunDEA(inputs);
+            var result = await _viewModel.RunMatlabPipelineWithCallbacks(
+                inputs,
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Run DEA: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Run DEA: {r.Message}"));
 
-            _viewModel.RunMatlabPipeline(inputs).Wait(); // Blocking wait for demo purposes; consider making this fully async in the future.
+            await ShowResultPopupAsync("Run DEA", result);
+            OnStepCompleted(result.Success);
 
+        }
+
+        private async Task ExecutePipelineStepAsync(
+            string action,
+            string uiStepName,
+            Action<PipelineStepResult>? onSuccess = null,
+            Action<PipelineStepResult>? onFailure = null)
+        {
+            onSuccess ??= r => Console.WriteLine($"[SUCCESS] {uiStepName}: {r.Message}");
+            onFailure ??= r => Console.WriteLine($"[FAILURE] {uiStepName}: {r.Message}");
+
+            var result = await _viewModel.RunActionWithCallbacks(
+                action,
+                onSuccess: onSuccess,
+                onFailure: onFailure);
+
+            await ShowResultPopupAsync(uiStepName, result);
+            OnStepCompleted(result.Success);
+        }
+
+        private async Task ShowResultPopupAsync(string stepName, PipelineStepResult result)
+        {
+            string status = result.Success ? "Success" : "Failure";
+            string message = result.Success
+                ? result.Message
+                : $"{result.Message} (code: {result.NativeCode})";
+
+            await DisplayAlert($"Info — {stepName} {status}", message, "OK");
         }
 
         // ════════════════════════════════════════════════════════════════
