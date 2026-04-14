@@ -50,12 +50,8 @@ namespace Main
         // ── Role label helpers ────────────────────────────────────────────
         private static readonly (MeshRole Role, string Label)[] _roleLabels =
         {
-            (MeshRole.Femur,            "Femur Surface"),
             (MeshRole.FemurSubchon,     "Femoral Subchondral Bone"),
-            (MeshRole.FemurCartilage,   "Femoral Cartilage"),
-            (MeshRole.Pelvis,           "Pelvis Surface"),
             (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
-            (MeshRole.PelvisCartilage,  "Pelvic Cartilage"),
             (MeshRole.RegionalSubchon,  "Regional Subchondral Bone"),
             (MeshRole.Other,            "Other / Unknown"),
         };
