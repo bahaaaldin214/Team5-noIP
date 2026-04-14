@@ -100,13 +100,29 @@ set_target_properties(MatlabBridge PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
 )
 
-add_library(CpCore SHARED
-    CpCore/CpCore.cpp
-    CpCore/DataManager.cpp
-    CpCore/pao_core.cpp
- "MatlabCompilations/current.h")
+option(BUILD_TESTS "Build tests as executable" OFF)
 
-target_compile_definitions(CpCore PRIVATE CPCORE_EXPORTS)
+if(BUILD_TESTS)
+    add_executable(CpCore
+        CpCore/CpCore.cpp
+        CpCore/DataManager.cpp
+        CpCore/pao_core.cpp
+     "MatlabCompilations/current.h")
+    # Test mode is a standalone executable, so no dllimport/dllexport on its own API.
+    target_compile_definitions(CpCore PRIVATE BUILD_TESTS CPCORE_TEST_EXE)
+    if(CMAKE_CONFIGURATION_TYPES)
+        set(CMAKE_CONFIGURATION_TYPES "Debug" CACHE STRING "Build configurations" FORCE)
+    elseif(NOT CMAKE_BUILD_TYPE)
+        set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+    endif()
+else()
+    add_library(CpCore SHARED
+        CpCore/CpCore.cpp
+        CpCore/DataManager.cpp
+        CpCore/pao_core.cpp
+     "MatlabCompilations/current.h")
+    target_compile_definitions(CpCore PRIVATE CPCORE_EXPORTS)
+endif()
 
 target_include_directories(CpCore PRIVATE
     "${CMAKE_SOURCE_DIR}/CpCore"

@@ -1,31 +1,131 @@
 #include "CpCore.h"
 #include "pao_core.h"
-#include "../MlCore/MatlabBridge.h"
+#include "DataManager.h"
 #include <iostream>
+#include <chrono>
+#include <string>
 
-//this only runs if config set to run as .exe, will not run when loaded as a library in C# - but is useful for testing the C++ code and MATLAB bridge independently of the C# UI
-int main () {
+#ifdef BUILD_TESTS
+namespace
+{
+    bool ExpectTrue(bool condition, const std::string& message, int& failures)
+    {
+        if (!condition)
+        {
+            std::cerr << "[TEST] FAIL: " << message << std::endl;
+            ++failures;
+            return false;
+        }
 
-	std::cout << "CpCore library loaded successfully." << std::endl;
+        std::cout << "[TEST] PASS: " << message << std::endl;
+        return true;
+    }
 
-	int newId = Native_CreatePatient("Test Patient", "MRN12345");
+    void TestCreatePatientAndSessionModelConsistency(int& failures)
+    {
+        std::cout << "[TEST] Running TestCreatePatientAndSessionModelConsistency..." << std::endl;
 
-	std::cout << "Created Patient with ID: " << newId << std::endl;
+        int patientId = Native_CreatePatient("Unit Patient", "MRN-UNIT-001");
+        ExpectTrue(patientId > 0, "Native_CreatePatient returns a positive id", failures);
 
-	try {
-		MatlabBridge::Instance().Initialize();
+        auto patient = DataManager::Instance().GetPatient(patientId);
+        ExpectTrue(patient != nullptr, "Patient exists in DataManager after creation", failures);
+        if (!patient)
+        {
+            return;
+        }
 
-		MatlabBridge::Instance().Terminate();
+        ExpectTrue(patient->id == patientId, "Stored patient id matches returned id", failures);
+        ExpectTrue(patient->name == "Unit Patient", "Stored patient name matches input", failures);
+        ExpectTrue(patient->mrn == "MRN-UNIT-001", "Stored patient MRN matches input", failures);
 
-	} catch (const std::exception& e) {
-		std::cerr << "Error initializing MATLAB Bridge: " << e.what() << std::endl;
-		return -1;
-	}
+        int sessionId = Native_CreateSession(patientId, "Unit Session");
+        ExpectTrue(sessionId > 0, "Native_CreateSession returns a positive id", failures);
 
+        auto session = DataManager::Instance().GetSession(sessionId);
+        ExpectTrue(session != nullptr, "Session exists in DataManager after creation", failures);
+        if (!session)
+        {
+            return;
+        }
 
-	std::cout << "Press Entaner to exit..." << std::endl;
+        ExpectTrue(session->id == sessionId, "Stored session id matches returned id", failures);
+        ExpectTrue(session->parentPatientId == patientId, "Session parentPatientId matches patient id", failures);
+        ExpectTrue(session->name == "Unit Session", "Stored session name matches input", failures);
+        ExpectTrue(patient->sessions.count(sessionId) == 1, "Patient contains the new session", failures);
+        ExpectTrue(patient->sessions.at(sessionId) == session, "Session pointer in patient map matches lookup", failures);
+    }
 
-	std::cin.get();
-
-	return 1;
+    void TestCreateSessionRejectsUnknownPatient(int& failures)
+    {
+        std::cout << "[TEST] Running TestCreateSessionRejectsUnknownPatient..." << std::endl;
+        int badSessionId = Native_CreateSession(-999, "ShouldFail");
+        ExpectTrue(badSessionId == -1, "Native_CreateSession rejects unknown patient ids", failures);
+    }
 }
+
+int main() {
+    auto start = std::chrono::high_resolution_clock::now();
+    int failures = 0;
+
+    std::cout << "[TEST] CpCore Test Executable Started." << std::endl;
+
+    try {
+        TestCreatePatientAndSessionModelConsistency(failures);
+        TestCreateSessionRejectsUnknownPatient(failures);
+
+        std::cout << "[TEST] Running MATLAB bridge integration tests..." << std::endl;
+
+        int patientId = Native_CreatePatient("Matlab Patient", "MRN-MATLAB-001");
+        int sessionId = Native_CreateSession(patientId, "Matlab Session");
+
+        SessionData data;
+        data.sessionId = sessionId;
+        data.workingFolder = ".";
+        data.caseName = "TestCase";
+        data.laterality = 1;
+        data.preOpOrPostOp = 1;
+        data.bodyWeight = 75.5;
+        data.apSpring = 5000.0;
+        data.mlSpring = 5000.0;
+        data.tolerance = 1e-6;
+        data.iterations = 100;
+        data.gaitParams = "Harris";
+
+        int initRes = Native_InitializeSession(data);
+        bool initOk = ExpectTrue(initRes == 0, "Native_InitializeSession reaches MatlabBridge and succeeds", failures);
+
+        int updateRes = Native_UpdateSession(data);
+        ExpectTrue(updateRes == 0, "Native_UpdateSession syncs properties through MatlabBridge", failures);
+
+        int actionRes = Native_RunHipProcessAction(sessionId, "InitializeDataModel");
+        ExpectTrue(actionRes == 0, "Native_RunHipProcessAction executes via MatlabBridge", failures);
+
+        if (!initOk) {
+            std::cerr << "[TEST] NOTE: InitializeSession failed; see [MlCore] stdout/stderr lines above for bridge details." << std::endl;
+        }
+
+    } catch (const std::exception& e) {
+        std::cerr << "[TEST] CRITICAL ERROR: " << e.what() << std::endl;
+        return -1;
+    }
+
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> elapsed = end - start;
+    
+    std::cout << "[TEST] Completed in " << elapsed.count() << " seconds." << std::endl;
+    if (failures == 0) {
+        std::cout << "[TEST] RESULT: PASS" << std::endl;
+        return 0;
+    }
+
+    std::cout << "[TEST] RESULT: FAIL (" << failures << " failures)" << std::endl;
+    return 1;
+}
+#else
+// Placeholder main if not building tests but compiled as EXE by mistake
+int main() {
+    std::cout << "CpCore built as EXE but BUILD_TESTS not defined." << std::endl;
+    return 0;
+}
+#endif

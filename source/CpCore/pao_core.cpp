@@ -42,7 +42,11 @@ int Native_InitializeSession(SessionData data) {
         Native_UpdateSession(data);
         
         return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_InitializeSession failed: " << ex.what() << std::endl;
+        return -1;
     } catch (...) {
+        std::cerr << "[CpCore] Native_InitializeSession failed: unknown exception" << std::endl;
         return -1;
     }
 }
@@ -71,7 +75,11 @@ int Native_UpdateSession(SessionData data) {
         MatlabBridge::Instance().SetSessionProperty(data.sessionId, "gaitParams", data.gaitParams);
 
         return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_UpdateSession failed: " << ex.what() << std::endl;
+        return -1;
     } catch (...) {
+        std::cerr << "[CpCore] Native_UpdateSession failed: unknown exception" << std::endl;
         return -1;
     }
 }
@@ -80,7 +88,11 @@ int Native_RunHipProcessAction(int sessionId, const char* action) {
     try {
         MatlabBridge::Instance().RunHipProcessAction(action, sessionId);
         return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_RunHipProcessAction failed: " << ex.what() << std::endl;
+        return -1;
     } catch (...) {
+        std::cerr << "[CpCore] Native_RunHipProcessAction failed: unknown exception" << std::endl;
         return -1;
     }
 }

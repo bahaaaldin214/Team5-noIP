@@ -1,0 +1,8 @@
+LIBRARY HipProcessBridge
+EXPORTS
+HipProcessBridgeInitialize
+HipProcessBridgeInitializeWithHandlers
+HipProcessBridgeTerminate
+HipProcessBridgePrintStackTrace
+mlxHipProcessBridge
+

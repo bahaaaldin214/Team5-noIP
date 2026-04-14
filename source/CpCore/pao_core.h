@@ -4,14 +4,18 @@
 
 #if defined(_WIN32) || defined(__CYGWIN__)
     // Windows
-    #ifdef CPCORE_EXPORTS
+    #if defined(CPCORE_TEST_EXE)
+        #define CP_API
+    #elif defined(CPCORE_EXPORTS)
         #define CP_API __declspec(dllexport)
     #else
         #define CP_API __declspec(dllimport)
     #endif
 #else
     // Mac / Linux (GCC & Clang)
-    #ifdef CPCORE_EXPORTS
+    #if defined(CPCORE_TEST_EXE)
+        #define CP_API
+    #elif defined(CPCORE_EXPORTS)
         #define CP_API __attribute__((visibility("default")))
     #else
         #define CP_API
