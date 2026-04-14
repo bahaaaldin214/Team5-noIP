@@ -62,18 +62,16 @@ namespace EvergineViewport.MAUI.ViewModels
             {
                 // This executes the C++ -> MATLAB bridge
                 //TODO: Replace the hardcoded values with actual logic to determine the parameters based on user input or mesh properties
-                await PatientManager.Instance.RunComputeDEA( //
+                await PatientManager.Instance.RunComputeDEA(
                     PatientManager.Instance.ActiveSession,
-                    inputs.BodyWeight,  
-                    inputs.GaitParams == "Harris" ? 1 : 0, //random value for demo, replace with actual logic
+                    inputs.BodyWeight,
+                    inputs.GaitParams == "Harris" ? 1 : 0,
                     inputs.APSpring,
                     inputs.MLSpring,
-                    inputs.Iterations, //random value for demo, replace with actual logic
-                    inputs.Iterations,//random value for demo, replace with actual logic
+                    inputs.MaxStep,
+                    inputs.Iterations,
                     inputs.Tolerance,
-                    2 //random value for demo, replace with actual logic
-
-                    );
+                    inputs.Epsilon);
             }
         }
 

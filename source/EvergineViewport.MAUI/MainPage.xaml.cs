@@ -50,8 +50,12 @@ namespace Main
         // ── Role label helpers ────────────────────────────────────────────
         private static readonly (MeshRole Role, string Label)[] _roleLabels =
         {
-            (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
+            (MeshRole.Femur,            "Femur Surface"),
             (MeshRole.FemurSubchon,     "Femoral Subchondral Bone"),
+            (MeshRole.FemurCartilage,   "Femoral Cartilage"),
+            (MeshRole.Pelvis,           "Pelvis Surface"),
+            (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
+            (MeshRole.PelvisCartilage,  "Pelvic Cartilage"),
             (MeshRole.RegionalSubchon,  "Regional Subchondral Bone"),
             (MeshRole.Other,            "Other / Unknown"),
         };
@@ -71,28 +75,32 @@ namespace Main
         // list  -> show only the listed roles (others are hidden)
         //
         private static readonly MeshRole[]?[] _stepVisibility =
-
-            // WE CAN ADD OTHER MESHROLES IN LATER, THIS IS JUST SO WE CAN RUN STUFF RN
         {
             // 0 - Load surfaces:               show everything that's been loaded
             null,
             // 1 - Laterality + Pre/Post Op:    full picture for both decisions
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
-            // 2 - Cartilage projection:        bone + cartilage on operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            // 2 - Cartilage projection:        full surfaces + cartilage on operative side
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
             // 3 - Pelvis alignment:            just the pelvis being aligned
-            new[] { MeshRole.PelvisSubchon },
+            new[] { MeshRole.Pelvis, MeshRole.PelvisSubchon },
             // 4 - Femur alignment:             pelvis as reference + femur
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 5 - Cut PAO fragment:            pelvis + the fragment being cut
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 6 - Run DEA:                     full operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            new[] { MeshRole.Pelvis, MeshRole.PelvisSubchon,
+                    MeshRole.Femur, MeshRole.FemurSubchon },
+            // 5 - Cut PAO fragment:            pelvis + femur for fragment context
+            new[] { MeshRole.Pelvis, MeshRole.PelvisSubchon,
+                    MeshRole.Femur, MeshRole.FemurSubchon },
+            // 6 - Run DEA:                     full operative side for all inputs
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
-            // 7 - Calculate overexposures:     cartilage + fragment
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            // 7 - Calculate overexposures:     cartilage + all bone surfaces
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
             // 8 - Regional contact stresses:   show everything
             null,

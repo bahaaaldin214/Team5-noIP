@@ -30,3 +30,14 @@ CP_API void Native_UpdateTransform(int meshId, float* matrixArray);
 
 // Pipeline API
 CP_API void Native_RunPipeline_MakePatches(int meshId);
+
+CP_API int Native_RunPipeline_ComputeDEA(
+    int sessionId,
+    double bodyWeight,
+    int gaitProfile,
+    double apSpring,
+    double mlSpring,
+    double maxStep,
+    int maxIterations,
+    double tol,
+    double epsilon);
