@@ -29,12 +29,15 @@ DataModel::DataModel(const char* workingFolder, const char* caseName, int latera
         // (unless it was explicitly exported), we might need to use ML_Call 
         // with an action if HipProcessBridge handles initialization.
         
-        // For now, we assume CreateDataModel is available or we use HipProcessBridge
-        // CreateDataModel(1, m_instance, mwWF, mwCN, mwLat, mwPre);
-        
-        // Alternative: If CreateDataModel is not a standalone exported function:
-        // mwArray action("InitializeDataModel");
-        // ML_Call(m_instance, action, mwWF, mwCN, mwLat, mwPre);
+        mwArray mwAction("InitializeDataModel");
+        mwArray mwEmptyDataModel; // Pass empty array for initialization
+        mwArray mwArgs(1, 4, mxCELL_CLASS);
+        mwArgs(1, 1) = mwWF;
+        mwArgs(1, 2) = mwCN;
+        mwArgs(1, 3) = mwLat;
+        mwArgs(1, 4) = mwPre;
+
+        ML_Call(1, m_instance, mwAction, mwEmptyDataModel, mwArgs);
     }
     catch (const mwException& e) {
         std::cerr << "[DataModel] Error during initialization: " << e.what() << std::endl;
@@ -56,7 +59,8 @@ void DataModel::SetProperty(const char* propertyName, const char* value) {
         mwArgs(1, 1) = mwName;
         mwArgs(1, 2) = mwValue;
 
-        ML_Call(mwAction, m_instance, mwArgs);
+        mwArray out;
+        ML_Call(1, out, mwAction, m_instance, mwArgs);
     }
     catch (const mwException& e) {
         std::cerr << "[DataModel] Error setting property '" << propertyName << "': " << e.what() << std::endl;
@@ -75,7 +79,8 @@ void DataModel::SetProperty(const char* propertyName, double value) {
         mwArgs(1, 1) = mwName;
         mwArgs(1, 2) = mwValue;
 
-        ML_Call(mwAction, m_instance, mwArgs);
+        mwArray out;
+        ML_Call(1, out, mwAction, m_instance, mwArgs);
     }
     catch (const mwException& e) {
         std::cerr << "[DataModel] Error setting property '" << propertyName << "': " << e.what() << std::endl;

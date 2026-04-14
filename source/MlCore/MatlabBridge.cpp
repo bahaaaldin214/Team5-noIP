@@ -112,7 +112,8 @@ void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
         // Call the main dispatcher function (e.g. HipProcessBridge)
         // ML_Call is defined as a macro for the library name in current.h
         // We pass an empty mwArray for varargin.
-        ML_Call(mwAction, dataModel, mwArray());
+        mwArray out; // To catch dummy output
+        ML_Call(1, out, mwAction, dataModel, mwArray());
 
         std::cout << "[MlCore] Action '" << action << "' completed for session " << sessionId << std::endl;
     }
