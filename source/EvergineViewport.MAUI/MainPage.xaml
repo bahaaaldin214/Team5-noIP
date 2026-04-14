@@ -55,9 +55,7 @@
 
                 <Button x:Name="PickStl"
                     Text="Load In Surfaces"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonBlue}"
                     Clicked="OnPickStlClicked"
                     IsVisible="True" />
 
@@ -111,72 +109,56 @@
 
                     <!-- ── Single confirm for both sections ── -->
                     <Button Text="Confirm"
-                            BackgroundColor="MediumSeaGreen"
-                            TextColor="White"
-                            HorizontalOptions="Fill"
+                            Style="{StaticResource PipelineButtonGreen}"
                             Clicked="OnLateralityAndPrePostOpConfirmed" />
 
                 </VerticalStackLayout>
 
                 <Button x:Name="CartProj"
                     Text="Cartilage Projection"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonGreen}"
                     Clicked="OnCartProjClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
                 <Button x:Name="PelvisAlign"
                     Text="Pelvis Alignment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonBlue}"
                     Clicked="OnPelvisAlignClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
                 <Button x:Name="FemurAlign"
                     Text="Femur Alignment"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonGreen}"
                     Clicked="OnFemurAlignClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
                 <Button x:Name="CutPao"
                     Text="Cut PAO Fragment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonBlue}"
                     Clicked="OnCutPaoClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
                 <Button x:Name="CalcOverexpose"
                     Text="Calculate Overexposures"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonGreen}"
                     Clicked="OnCalcOverexposeClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
                 <Button x:Name="RegionalContact"
                     Text="Regional Contact Stresses"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonBlue}"
                     Clicked="OnRegionalContactClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
                 <Button x:Name="RunDea"
                     Text="Run DEA"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
+                    Style="{StaticResource PipelineButtonGreen}"
                     Clicked="OnRunDEAClicked"
                     IsVisible="True"
                     IsEnabled="False" />
