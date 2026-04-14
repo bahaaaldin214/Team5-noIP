@@ -28,9 +28,15 @@ namespace EvergineViewport.MAUI.Services
 
         static Native()
         {
+           
+        }
+
+        public static void DebugDependencies()
+        {
             if (OperatingSystem.IsWindows())
             {
-                try {
+                try
+                {
                     NativeLibrary.Load(DllName);
                     NativeLibrary.Load(BridgeDll);
                 }

@@ -31,7 +31,14 @@ namespace Main
 
 #if DEBUG
             builder.Logging.AddDebug();
-            Native.DebugDependencies();
+            try
+            {
+                Native.DebugDependencies();
+                 
+            } catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[NATIVE] DEBUG FAILURE: {ex.Message}");
+            }
 #endif
 
             return builder.Build();
