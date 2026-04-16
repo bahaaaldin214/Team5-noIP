@@ -12,6 +12,7 @@
 class LIB_MLCORE_C_API MatlabBridge
 {
 private:
+    bool InitializeUnlocked();
     bool isInitialized = false;
     std::mutex _mtx;
     
