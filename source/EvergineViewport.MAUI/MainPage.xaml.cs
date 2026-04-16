@@ -50,8 +50,8 @@ namespace Main
         // ── Role label helpers ────────────────────────────────────────────
         private static readonly (MeshRole Role, string Label)[] _roleLabels =
         {
-            (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
             (MeshRole.FemurSubchon,     "Femoral Subchondral Bone"),
+            (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
             (MeshRole.RegionalSubchon,  "Regional Subchondral Bone"),
             (MeshRole.Other,            "Other / Unknown"),
         };
@@ -71,28 +71,32 @@ namespace Main
         // list  -> show only the listed roles (others are hidden)
         //
         private static readonly MeshRole[]?[] _stepVisibility =
-
-            // WE CAN ADD OTHER MESHROLES IN LATER, THIS IS JUST SO WE CAN RUN STUFF RN
         {
             // 0 - Load surfaces:               show everything that's been loaded
             null,
             // 1 - Laterality + Pre/Post Op:    full picture for both decisions
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
-            // 2 - Cartilage projection:        bone + cartilage on operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            // 2 - Cartilage projection:        full surfaces + cartilage on operative side
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
             // 3 - Pelvis alignment:            just the pelvis being aligned
-            new[] { MeshRole.PelvisSubchon },
+            new[] { MeshRole.Pelvis, MeshRole.PelvisSubchon },
             // 4 - Femur alignment:             pelvis as reference + femur
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 5 - Cut PAO fragment:            pelvis + the fragment being cut
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 6 - Run DEA:                     full operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            new[] { MeshRole.Pelvis, MeshRole.PelvisSubchon,
+                    MeshRole.Femur, MeshRole.FemurSubchon },
+            // 5 - Cut PAO fragment:            pelvis + femur for fragment context
+            new[] { MeshRole.Pelvis, MeshRole.PelvisSubchon,
+                    MeshRole.Femur, MeshRole.FemurSubchon },
+            // 6 - Run DEA:                     full operative side for all inputs
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
-            // 7 - Calculate overexposures:     cartilage + fragment
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
+            // 7 - Calculate overexposures:     cartilage + all bone surfaces
+            new[] { MeshRole.Femur, MeshRole.FemurSubchon, MeshRole.FemurCartilage,
+                    MeshRole.Pelvis, MeshRole.PelvisSubchon, MeshRole.PelvisCartilage,
                     MeshRole.RegionalSubchon },
             // 8 - Regional contact stresses:   show everything
             null,
@@ -310,35 +314,47 @@ namespace Main
         // before advancing to the next pipeline step.
         private void OnLateralityAndPrePostOpConfirmed(object sender, EventArgs e)
         {
-            // ── Laterality ────────────────────────────────────────────────
-            _roleLaterality = new Dictionary<MeshRole, bool>();
-            foreach (var (role, leftRadio) in _lateralityRadioRows)
+            // try/catch here so any unexpected exception surfaces in the console
+            // rather than being silently swallowed by the MAUI event dispatcher.
+            try
             {
-                _roleLaterality[role] = leftRadio.IsChecked;
-                Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
-            }
-            if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
-                IsLeftSide = opLeft;
-            else if (_roleLaterality.Values.Any())
-                IsLeftSide = _roleLaterality.Values.First();
-            Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
-            // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
+                Console.WriteLine("[Confirm] Laterality + Pre/Post Op confirm clicked.");
 
-            // ── Pre / Post Op ─────────────────────────────────────────────
-            _rolePrePostOp = new Dictionary<MeshRole, bool>();
-            foreach (var (role, postOpRadio) in _prePostOpRadioRows)
+                // ── Laterality ────────────────────────────────────────────────
+                _roleLaterality = new Dictionary<MeshRole, bool>();
+                foreach (var (role, leftRadio) in _lateralityRadioRows)
+                {
+                    _roleLaterality[role] = leftRadio.IsChecked;
+                    Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
+                }
+                if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
+                    IsLeftSide = opLeft;
+                else if (_roleLaterality.Values.Any())
+                    IsLeftSide = _roleLaterality.Values.First();
+                Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
+                // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
+
+                // ── Pre / Post Op ─────────────────────────────────────────────
+                _rolePrePostOp = new Dictionary<MeshRole, bool>();
+                foreach (var (role, postOpRadio) in _prePostOpRadioRows)
+                {
+                    _rolePrePostOp[role] = postOpRadio.IsChecked;
+                    Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
+                }
+                if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
+                    IsPostOp = opPostOp;
+                else if (_rolePrePostOp.Values.Any())
+                    IsPostOp = _rolePrePostOp.Values.First();
+                Console.WriteLine($"Global IsPostOp = {IsPostOp}");
+                // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
+
+                OnStepCompleted(true);
+                Console.WriteLine("[Confirm] OnStepCompleted called — pipeline should advance to CartProj.");
+            }
+            catch (Exception ex)
             {
-                _rolePrePostOp[role] = postOpRadio.IsChecked;
-                Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
+                Console.WriteLine($"[Confirm] ERROR in OnLateralityAndPrePostOpConfirmed: {ex}");
             }
-            if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
-                IsPostOp = opPostOp;
-            else if (_rolePrePostOp.Values.Any())
-                IsPostOp = _rolePrePostOp.Values.First();
-            Console.WriteLine($"Global IsPostOp = {IsPostOp}");
-            // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
-
-            OnStepCompleted(true);
         }
 
         // ════════════════════════════════════════════════════════════════
@@ -580,6 +596,13 @@ namespace Main
                 for (int i = 0; i < pipelineSteps.Length; i++)
                     pipelineSteps[i].IsEnabled = false;
                 pipelineSteps[targetStep].IsEnabled = true;
+
+                // The Confirm button is a static XAML child of the Laterality container.
+                // WinUI's native hit-test tree initialises static XAML elements with the
+                // parent's IsEnabled state, and re-enabling the parent alone doesn't
+                // reliably unblock click routing for those elements.  Setting IsEnabled
+                // directly on the button itself is the reliable fix.
+                ConfirmLateralityBtn.IsEnabled = (targetStep == 1);
 
                 // ── 3D Viewer: show only meshes relevant to this step ─────
                 // UpdateViewerVisibility is called here (inside the same

@@ -52,6 +52,20 @@ CP_API int Native_AddMesh(int sessionId, const char* name, const char* path);
 CP_API void Native_UpdateTransform(int meshId, float* matrixArray);
 
 // Pipeline API
+<<<<<<< HEAD
+CP_API void Native_RunPipeline_MakePatches(int meshId);
+
+CP_API int Native_RunPipeline_ComputeDEA(
+    int sessionId,
+    double bodyWeight,
+    int gaitProfile,
+    double apSpring,
+    double mlSpring,
+    double maxStep,
+    int maxIterations,
+    double tol,
+    double epsilon);
+=======
 CP_API int Native_InitializeSession(SessionData data);
 CP_API int Native_UpdateSession(SessionData data);
 CP_API int Native_RunHipProcessAction(int sessionId, const char* action);
@@ -61,3 +75,4 @@ CP_API void Native_SetSessionPropertyString(int sessionId, const char* name, con
 CP_API void Native_SetSessionPropertyDouble(int sessionId, const char* name, double value);
 
 } // extern "C"
+>>>>>>> main
