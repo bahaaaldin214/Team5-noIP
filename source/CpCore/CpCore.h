@@ -25,7 +25,13 @@ struct SessionNode {
     int id;
     int parentPatientId;
     std::string name; // "Pre-Op", "Planned"
+    std::string workingFolder;
+    std::string caseName;
+    int laterality;
+    int preOpOrPostOp;
     std::map<int, std::shared_ptr<MeshNode>> meshes;
+
+    SessionNode() : id(0), parentPatientId(0), laterality(1), preOpOrPostOp(1) {}
 };
 
 // 3. Patient Node: The root entity

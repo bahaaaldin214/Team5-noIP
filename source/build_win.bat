@@ -16,6 +16,14 @@ if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
 
 set MATLAB_FLAG=-DUSE_MATLAB=ON
 
+if defined MATLAB_RUNTIME_PATH (
+    if not exist "%MATLAB_RUNTIME_PATH%\mclmcrrt*.dll" (
+        if exist "%MATLAB_RUNTIME_PATH%\runtime\win64\mclmcrrt*.dll" (
+            set "MATLAB_RUNTIME_PATH=%MATLAB_RUNTIME_PATH%\runtime\win64"
+        )
+    )
+)
+
 if not defined MATLAB_RUNTIME_PATH (
     echo [INFO] MATLAB_RUNTIME_PATH not set. Searching in Program Files...
     for /d %%G in ("%ProgramFiles%\MATLAB\MATLAB Runtime\R*") do (
@@ -142,13 +150,24 @@ if exist build (
 
 echo [INFO] CMAKE_GENERATOR: %CMAKE_GENERATOR%
 echo [INFO] MATLAB_FLAG: %MATLAB_FLAG%
+
+set "TEST_FLAG="
+set "BUILD_CONFIG=Release"
+if /I "%~1"=="--test" (
+    echo [INFO] Building tests...
+    set "TEST_FLAG=-DBUILD_TESTS=ON"
+    set "BUILD_CONFIG=Debug"
+)
+
 echo [INFO] MATLAB_INCLUDE: %MATLAB_INCLUDE%
 echo [INFO] MATLAB_LIB: %MATLAB_LIB%
 echo [INFO] MATLAB_RUNTIME_PATH: %MATLAB_RUNTIME_PATH%
+echo [INFO] BUILD_CONFIG: %BUILD_CONFIG%
 
 :: 4. Run CMake safely wrapped in quotes
 "%CMAKE_EXE%" %CMAKE_GENERATOR% ^
   %MATLAB_FLAG% ^
+  %TEST_FLAG% ^
   -DMATLAB_INCLUDE_DIR="%MATLAB_INCLUDE%" ^
   -DMATLAB_LIB_DIR="%MATLAB_LIB%" ^
   -DMATLAB_ROOT_DIR="%MATLAB_ROOT%" ^
@@ -160,7 +179,7 @@ if errorlevel 1 (
 )
 
 echo [INFO] Building project...
-"%CMAKE_EXE%" --build build --config Release
+"%CMAKE_EXE%" --build build --config %BUILD_CONFIG%
 if errorlevel 1 (
     echo [ERROR] Build failed.
     exit /b 1

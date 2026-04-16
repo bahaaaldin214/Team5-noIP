@@ -36,6 +36,7 @@ namespace EvergineViewport.MAUI.Models
         // GaitParams: which published gait loading dataset to use.
         // "Bergmann" and "Harris" are the two sets in the original
         // MATLAB code. "Custom" would let a researcher supply their own.
+<<<<<<< HEAD
         public string GaitParams { get; set; } = "Bergmann";
 
         // MaxStep: maximum step size the optimizer is allowed to take
@@ -46,5 +47,8 @@ namespace EvergineViewport.MAUI.Models
         // inside the MATLAB solver. Smaller = more accurate gradient but may
         // introduce numerical noise near machine precision.
         public double Epsilon { get; set; } = 1e-6;
+=======
+        public string GaitParams { get; set; } = "Harris";
+>>>>>>> main
     }
 }

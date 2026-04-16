@@ -5,12 +5,17 @@
             "name": ".NET MAUI",
             "type": "maui",
             "request": "launch",
-            "preLaunchTask": "maui: Build"
+            "project": "EvergineViewport.MAUI\\EvergineViewport.MAUI.csproj",
+            "preLaunchTask": "Maui launch and build"
         },
         {
-            "name": "C#: Launch Startup Project",
-            "type": "dotnet",
-            "request": "launch"
+            "name": "CpCore Tests",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${workspaceFolder}\\bin\\Release\\CpCore.exe",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal",
+            "preLaunchTask": "build Cmake tests"
         }
     ]
 }
