@@ -128,6 +128,7 @@ int main() {
     if (failures == 0) {
         std::cout << "[TEST] RESULT: PASS" << std::endl;
         MatlabBridge::Instance().Terminate(); // Clean up MATLAB runtime
+        std::cout << "[TEST] All tests passed successfully." << std::endl;
         return 0;
     }
 

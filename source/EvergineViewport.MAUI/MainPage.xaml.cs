@@ -597,12 +597,6 @@ namespace Main
                     pipelineSteps[i].IsEnabled = false;
                 pipelineSteps[targetStep].IsEnabled = true;
 
-                // The Confirm button is a static XAML child of the Laterality container.
-                // WinUI's native hit-test tree initialises static XAML elements with the
-                // parent's IsEnabled state, and re-enabling the parent alone doesn't
-                // reliably unblock click routing for those elements.  Setting IsEnabled
-                // directly on the button itself is the reliable fix.
-                ConfirmLateralityBtn.IsEnabled = (targetStep == 1);
 
                 // ── 3D Viewer: show only meshes relevant to this step ─────
                 // UpdateViewerVisibility is called here (inside the same

@@ -106,9 +106,12 @@ void MatlabBridge::Terminate() {
     if (isInitialized) {
 #ifdef USE_MATLAB
         ML_Terminate();
+        std::cout << "[MlCore] MATLAB Runtime Terminated successfully." << std::endl;
+
+#else
+        std::cerr << "[MlCore] WARNING: MATLAB is disabled. Terminate() bypassed." << std::endl;
 #endif
         isInitialized = false;
-        std::cout << "[MlCore] MATLAB Runtime Terminated." << std::endl;
     }
 }
 

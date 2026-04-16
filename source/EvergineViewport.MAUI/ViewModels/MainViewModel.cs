@@ -58,25 +58,8 @@ namespace EvergineViewport.MAUI.ViewModels
         [RelayCommand]
         public async Task<PipelineStepResult> RunMatlabPipeline(DEAInputModel inputs)
         {
-<<<<<<< HEAD
-            if (SelectedMesh != null)
-            {
-                // This executes the C++ -> MATLAB bridge
-                //TODO: Replace the hardcoded values with actual logic to determine the parameters based on user input or mesh properties
-                await PatientManager.Instance.RunComputeDEA(
-                    PatientManager.Instance.ActiveSession,
-                    inputs.BodyWeight,
-                    inputs.GaitParams == "Harris" ? 1 : 0,
-                    inputs.APSpring,
-                    inputs.MLSpring,
-                    inputs.MaxStep,
-                    inputs.Iterations,
-                    inputs.Tolerance,
-                    inputs.Epsilon);
-            }
-=======
+
             return await RunMatlabPipelineWithCallbacks(inputs);
->>>>>>> main
         }
 
         public async Task<PipelineStepResult> RunMatlabPipelineWithCallbacks(
