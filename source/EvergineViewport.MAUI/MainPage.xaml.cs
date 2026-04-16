@@ -314,35 +314,47 @@ namespace Main
         // before advancing to the next pipeline step.
         private void OnLateralityAndPrePostOpConfirmed(object sender, EventArgs e)
         {
-            // ── Laterality ────────────────────────────────────────────────
-            _roleLaterality = new Dictionary<MeshRole, bool>();
-            foreach (var (role, leftRadio) in _lateralityRadioRows)
+            // try/catch here so any unexpected exception surfaces in the console
+            // rather than being silently swallowed by the MAUI event dispatcher.
+            try
             {
-                _roleLaterality[role] = leftRadio.IsChecked;
-                Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
-            }
-            if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
-                IsLeftSide = opLeft;
-            else if (_roleLaterality.Values.Any())
-                IsLeftSide = _roleLaterality.Values.First();
-            Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
-            // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
+                Console.WriteLine("[Confirm] Laterality + Pre/Post Op confirm clicked.");
 
-            // ── Pre / Post Op ─────────────────────────────────────────────
-            _rolePrePostOp = new Dictionary<MeshRole, bool>();
-            foreach (var (role, postOpRadio) in _prePostOpRadioRows)
+                // ── Laterality ────────────────────────────────────────────────
+                _roleLaterality = new Dictionary<MeshRole, bool>();
+                foreach (var (role, leftRadio) in _lateralityRadioRows)
+                {
+                    _roleLaterality[role] = leftRadio.IsChecked;
+                    Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
+                }
+                if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
+                    IsLeftSide = opLeft;
+                else if (_roleLaterality.Values.Any())
+                    IsLeftSide = _roleLaterality.Values.First();
+                Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
+                // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
+
+                // ── Pre / Post Op ─────────────────────────────────────────────
+                _rolePrePostOp = new Dictionary<MeshRole, bool>();
+                foreach (var (role, postOpRadio) in _prePostOpRadioRows)
+                {
+                    _rolePrePostOp[role] = postOpRadio.IsChecked;
+                    Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
+                }
+                if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
+                    IsPostOp = opPostOp;
+                else if (_rolePrePostOp.Values.Any())
+                    IsPostOp = _rolePrePostOp.Values.First();
+                Console.WriteLine($"Global IsPostOp = {IsPostOp}");
+                // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
+
+                OnStepCompleted(true);
+                Console.WriteLine("[Confirm] OnStepCompleted called — pipeline should advance to CartProj.");
+            }
+            catch (Exception ex)
             {
-                _rolePrePostOp[role] = postOpRadio.IsChecked;
-                Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
+                Console.WriteLine($"[Confirm] ERROR in OnLateralityAndPrePostOpConfirmed: {ex}");
             }
-            if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
-                IsPostOp = opPostOp;
-            else if (_rolePrePostOp.Values.Any())
-                IsPostOp = _rolePrePostOp.Values.First();
-            Console.WriteLine($"Global IsPostOp = {IsPostOp}");
-            // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
-
-            OnStepCompleted(true);
         }
 
         // ════════════════════════════════════════════════════════════════
@@ -584,6 +596,13 @@ namespace Main
                 for (int i = 0; i < pipelineSteps.Length; i++)
                     pipelineSteps[i].IsEnabled = false;
                 pipelineSteps[targetStep].IsEnabled = true;
+
+                // The Confirm button is a static XAML child of the Laterality container.
+                // WinUI's native hit-test tree initialises static XAML elements with the
+                // parent's IsEnabled state, and re-enabling the parent alone doesn't
+                // reliably unblock click routing for those elements.  Setting IsEnabled
+                // directly on the button itself is the reliable fix.
+                ConfirmLateralityBtn.IsEnabled = (targetStep == 1);
 
                 // ── 3D Viewer: show only meshes relevant to this step ─────
                 // UpdateViewerVisibility is called here (inside the same

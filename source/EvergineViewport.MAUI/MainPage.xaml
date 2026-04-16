@@ -108,9 +108,20 @@
                                          Spacing="6" />
 
                     <!-- ── Single confirm for both sections ── -->
-                    <Button Text="Confirm"
+                    <!--
+                        x:Name + IsEnabled="False" here are required.
+                        Because this button is a static XAML child of a container that
+                        starts disabled, WinUI's native hit-test tree initialises it in
+                        a disabled state.  Re-enabling the parent alone does NOT reliably
+                        unblock the native click routing for static XAML children — only
+                        an explicit IsEnabled set on the element itself (done in
+                        AdvanceToStep) fixes it.
+                    -->
+                    <Button x:Name="ConfirmLateralityBtn"
+                            Text="Confirm"
                             Style="{StaticResource PipelineButtonGreen}"
-                            Clicked="OnLateralityAndPrePostOpConfirmed" />
+                            Clicked="OnLateralityAndPrePostOpConfirmed"
+                            IsEnabled="False" />
 
                 </VerticalStackLayout>
 
