@@ -55,7 +55,6 @@
 
                 <Button x:Name="PickStl"
                     Text="Load In Surfaces"
-                    Style="{StaticResource PipelineButtonBlue}"
                     TextColor="White"
                     HorizontalOptions="Fill"
                     Clicked="OnPickStlClicked"
