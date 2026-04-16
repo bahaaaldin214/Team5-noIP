@@ -106,9 +106,12 @@ void MatlabBridge::Terminate() {
     if (isInitialized) {
 #ifdef USE_MATLAB
         ML_Terminate();
+        std::cout << "[MlCore] MATLAB Runtime Terminated successfully." << std::endl;
+
+#else
+        std::cerr << "[MlCore] WARNING: MATLAB is disabled. Terminate() bypassed." << std::endl;
 #endif
         isInitialized = false;
-        std::cout << "[MlCore] MATLAB Runtime Terminated." << std::endl;
     }
 }
 
@@ -180,5 +183,44 @@ void MatlabBridge::SetSessionProperty(int sessionId, const char* name, double va
     if (it != sessionDataModels.end()) {
         it->second->SetProperty(name, value);
     }
+#endif
+}
+
+std::string MatlabBridge::GetSessionPropertyJson(int sessionId, const char* name) {
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    if (!isInitialized && !InitializeUnlocked()) {
+        throw std::runtime_error("Failed to initialize MATLAB runtime.");
+    }
+
+    auto it = sessionDataModels.find(sessionId);
+    if (it == sessionDataModels.end()) {
+        throw std::runtime_error("Session not initialized in MATLAB bridge.");
+    }
+
+    return it->second->GetPropertyJson(name);
+#else
+    (void)sessionId;
+    (void)name;
+    throw std::runtime_error("MATLAB support is disabled.");
+#endif
+}
+
+std::string MatlabBridge::GetSessionDEAOutputJson(int sessionId) {
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    if (!isInitialized && !InitializeUnlocked()) {
+        throw std::runtime_error("Failed to initialize MATLAB runtime.");
+    }
+
+    auto it = sessionDataModels.find(sessionId);
+    if (it == sessionDataModels.end()) {
+        throw std::runtime_error("Session not initialized in MATLAB bridge.");
+    }
+
+    return it->second->GetDEAOutputJson();
+#else
+    (void)sessionId;
+    throw std::runtime_error("MATLAB support is disabled.");
 #endif
 }

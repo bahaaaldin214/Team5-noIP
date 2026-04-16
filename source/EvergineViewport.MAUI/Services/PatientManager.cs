@@ -225,6 +225,26 @@ namespace EvergineViewport.MAUI.Services
             });
         }
 
+        public string GetSessionDEAOutputJson(SessionModel session)
+        {
+            if (session == null)
+            {
+                return string.Empty;
+            }
+
+            return Native.TryGetSessionDEAOutputJson(session.Id);
+        }
+
+        public string GetSessionPropertyJson(SessionModel session, string propertyName)
+        {
+            if (session == null || string.IsNullOrWhiteSpace(propertyName))
+            {
+                return string.Empty;
+            }
+
+            return Native.TryGetSessionPropertyJson(session.Id, propertyName);
+        }
+
         public void UpdateMeshTransform(MeshModel mesh, Matrix4x4 newTransform)
         {
             // Update local model

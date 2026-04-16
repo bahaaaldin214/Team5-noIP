@@ -59,5 +59,7 @@ CP_API int Native_RunHipProcessAction(int sessionId, const char* action);
 // Generic Property API
 CP_API void Native_SetSessionPropertyString(int sessionId, const char* name, const char* value);
 CP_API void Native_SetSessionPropertyDouble(int sessionId, const char* name, double value);
+CP_API int Native_GetSessionPropertyJson(int sessionId, const char* name, char* outBuffer, int bufferSize);
+CP_API int Native_GetSessionDEAOutputJson(int sessionId, char* outBuffer, int bufferSize);
 
 } // extern "C"

@@ -1,6 +1,25 @@
 #include "pao_core.h"
 #include "DataManager.h"
 #include "../MlCore/MatlabBridge.h" // Link to the Bridge
+#include <cstring>
+
+namespace {
+int CopyToUserBuffer(const std::string& value, char* outBuffer, int bufferSize) {
+    const int requiredSize = static_cast<int>(value.size()) + 1; // include trailing '\0'
+
+    if (outBuffer == nullptr || bufferSize <= 0) {
+        return requiredSize;
+    }
+
+    if (bufferSize < requiredSize) {
+        outBuffer[0] = '\0';
+        return -2;
+    }
+
+    std::memcpy(outBuffer, value.c_str(), static_cast<size_t>(requiredSize));
+    return requiredSize - 1; // chars written, excluding trailing '\0'
+}
+}
 
 // --- EXPORTED FUNCTION IMPLEMENTATIONS ---
 
@@ -61,31 +80,6 @@ int Native_UpdateSession(SessionData data) {
             session->preOpOrPostOp = data.preOpOrPostOp;
         }
 
-        /*
-        Real properties are:
-           properties
-        % 1) Base Properties (untyped, behaves like normal struct fields)
-        workingFolder = ''
-        CaseName      = ''
-        PreOpOrPostOp = 1
-        Laterality    = struct('Value', 1)
-        ClickedPoints = []
-
-        % 2) Outputs / Transforms
-        Pelvis_CT_2_Aligned = eye(4)
-        Femur_CT_2_Aligned  = eye(4)
-        NeckAxis = []
-
-        % 3) Surfaces
-        CTSpace_Surfaces = struct()
-
-        % 4) Other
-        IsolatedPAOFragment = struct('vertices', [], 'faces', [])
-    end
-        
-        */
-
-
         // Sync with MATLAB DataModel
         MatlabBridge::Instance().SetSessionProperty(data.sessionId, "workingFolder", data.workingFolder);
         MatlabBridge::Instance().SetSessionProperty(data.sessionId, "CaseName", data.caseName);
@@ -128,4 +122,41 @@ void Native_SetSessionPropertyString(int sessionId, const char* name, const char
 
 void Native_SetSessionPropertyDouble(int sessionId, const char* name, double value) {
     MatlabBridge::Instance().SetSessionProperty(sessionId, name, value);
+}
+
+int Native_GetSessionPropertyJson(int sessionId, const char* name, char* outBuffer, int bufferSize) {
+    try {
+        if (!name || name[0] == '\0') {
+            std::cerr << "[CpCore] Native_GetSessionPropertyJson failed: property name is null or empty." << std::endl;
+            return -1;
+        }
+
+        const std::string json = MatlabBridge::Instance().GetSessionPropertyJson(sessionId, name);
+        return CopyToUserBuffer(json, outBuffer, bufferSize);
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_GetSessionPropertyJson failed: " << ex.what() << std::endl;
+        if (std::string(ex.what()).find("GetPropertyJSON") != std::string::npos) {
+            return -3;
+        }
+        return -1;
+    } catch (...) {
+        std::cerr << "[CpCore] Native_GetSessionPropertyJson failed: unknown exception" << std::endl;
+        return -1;
+    }
+}
+
+int Native_GetSessionDEAOutputJson(int sessionId, char* outBuffer, int bufferSize) {
+    try {
+        const std::string json = MatlabBridge::Instance().GetSessionDEAOutputJson(sessionId);
+        return CopyToUserBuffer(json, outBuffer, bufferSize);
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_GetSessionDEAOutputJson failed: " << ex.what() << std::endl;
+        if (std::string(ex.what()).find("GetPropertyJSON") != std::string::npos) {
+            return -3;
+        }
+        return -1;
+    } catch (...) {
+        std::cerr << "[CpCore] Native_GetSessionDEAOutputJson failed: unknown exception" << std::endl;
+        return -1;
+    }
 }

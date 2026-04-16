@@ -1,1 +1,3 @@
 Path	Symbol	Reason
+HipProcessBr\Femur Alignment Code\DistalFemoralUnifiedSagittalPlane\USP.m	mex	undeployable
+HipProcessBr\Femur Alignment Code\FemoralNeckAxis\femoralNeckAxis.m	mex	undeployable

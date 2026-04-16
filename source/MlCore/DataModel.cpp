@@ -1,5 +1,6 @@
 #include "DataModel.h"
 #include <iostream>
+#include <stdexcept>
 
 #ifdef USE_MATLAB
 // Include MATLAB C API headers for mxSetProperty if needed, 
@@ -90,6 +91,61 @@ void DataModel::SetProperty(const char* propertyName, double value) {
 
 void DataModel::SetProperty(const char* propertyName, bool value) {
     SetProperty(propertyName, static_cast<double>(value ? 1.0 : 0.0));
+}
+
+std::string DataModel::GetPropertyJson(const char* propertyName) const {
+#ifdef USE_MATLAB
+    if (!propertyName || propertyName[0] == '\0') {
+        throw std::invalid_argument("[DataModel] propertyName must not be null or empty.");
+    }
+
+    try {
+        mwArray mwAction("GetPropertyJSON");
+        mwArray mwArgs(1, 1, mxCELL_CLASS);
+        mwArgs(1, 1) = mwArray(propertyName);
+
+        mwArray out;
+        ML_Call(1, out, mwAction, m_instance, mwArgs);
+
+        mwString json = out.ToString();
+        return std::string(static_cast<const char*>(json));
+    }
+    catch (const mwException& e) {
+        const std::string error = e.what();
+        const bool unknownGetPropertyAction = error.find("Unknown action: GetPropertyJSON") != std::string::npos;
+
+        if (unknownGetPropertyAction && std::string(propertyName) == "DEAOutput") {
+            try {
+                mwArray legacyAction("GetDEAOutputJSON");
+                mwArray out;
+                ML_Call(1, out, legacyAction, m_instance, mwArray());
+
+                mwString json = out.ToString();
+                return std::string(static_cast<const char*>(json));
+            }
+            catch (const mwException&) {
+                // Fall through to version-guidance error below.
+            }
+        }
+
+        if (unknownGetPropertyAction) {
+            throw std::runtime_error(
+                "[DataModel] MATLAB bridge action 'GetPropertyJSON' is unavailable. "
+                "Recompile HipProcessBridge.m into source\\MatlabCompilations\\current."
+            );
+        }
+
+        throw std::runtime_error(std::string("[DataModel] Error reading property JSON for '") +
+                                 propertyName + "': " + e.what());
+    }
+#else
+    (void)propertyName;
+    throw std::runtime_error("[DataModel] MATLAB support is disabled.");
+#endif
+}
+
+std::string DataModel::GetDEAOutputJson() const {
+    return GetPropertyJson("DEAOutput");
 }
 
 void DataModel::SetProperties(const std::map<std::string, std::string>& stringProps, 

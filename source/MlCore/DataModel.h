@@ -1,5 +1,6 @@
 #pragma once
 #include "stdafx.h"
+#include <string>
 
 #ifdef USE_MATLAB
 #include "current.h"
@@ -34,6 +35,8 @@ public:
     void SetProperty(const char* propertyName, const char* value);
     void SetProperty(const char* propertyName, double value);
     void SetProperty(const char* propertyName, bool value);
+    std::string GetPropertyJson(const char* propertyName) const;
+    std::string GetDEAOutputJson() const;
 
     // Batch setting
     void SetProperties(const std::map<std::string, std::string>& stringProps, 
