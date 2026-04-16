@@ -16,6 +16,14 @@ if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
 
 set MATLAB_FLAG=-DUSE_MATLAB=ON
 
+if defined MATLAB_RUNTIME_PATH (
+    if not exist "%MATLAB_RUNTIME_PATH%\mclmcrrt*.dll" (
+        if exist "%MATLAB_RUNTIME_PATH%\runtime\win64\mclmcrrt*.dll" (
+            set "MATLAB_RUNTIME_PATH=%MATLAB_RUNTIME_PATH%\runtime\win64"
+        )
+    )
+)
+
 if not defined MATLAB_RUNTIME_PATH (
     echo [INFO] MATLAB_RUNTIME_PATH not set. Searching in Program Files...
     for /d %%G in ("%ProgramFiles%\MATLAB\MATLAB Runtime\R*") do (

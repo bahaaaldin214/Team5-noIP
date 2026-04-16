@@ -14,8 +14,6 @@ using System.Collections.Generic;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices; // for Unsafe.SizeOf
 
-
-
 namespace EvergineViewport
 {
     public class HipViewerScene : Scene
@@ -24,6 +22,11 @@ namespace EvergineViewport
         private readonly Dictionary<string, Entity> _models = new();
         private OrbitCameraBehavior _orbit;
 
+        // --- THE FIX: Shared Reference Coordinates ---
+        // These lock the entire scene's scale and center to the first loaded model
+        private Vector3? _globalCenter = null;
+        private float _globalScale = 1.0f;
+
         protected override void CreateScene()
         {
             base.CreateScene();
@@ -31,7 +34,6 @@ namespace EvergineViewport
             // Camera
             var cameraEntity = CreateCamera();
             this.Managers.EntityManager.Add(cameraEntity);
-
         }
 
         // PUBLIC API: called from MAUI / background logic
@@ -39,13 +41,20 @@ namespace EvergineViewport
         {
             var stl = StlLoader.LoadBinary(stlPath);
 
+            // Lock in the coordinate system based on the very first STL loaded
+            if (_globalCenter == null)
+            {
+                _globalCenter = stl.Center;
+                float radius = stl.Radius;
+                if (radius < 1f) radius = 1f;
+                _globalScale = 1.0f / radius;
+            }
 
-            var mesh = BuildMeshFromStl(stl);
-
+            // Build the mesh using the SHARED center and scale to maintain perfect relative alignment
+            var mesh = BuildMeshFromStl(stl, _globalCenter.Value, _globalScale);
 
             var assetsService = Application.Current.Container.Resolve<AssetsService>();
             var model = new Model(key, mesh);
-
 
             var root = model.InstantiateModelHierarchy(key, assetsService);
 
@@ -72,17 +81,12 @@ namespace EvergineViewport
             {
                 Effect standardEffect = assetsService.Load<Effect>(EvergineContent.Effects.StandardEffect);
                 material = new Material(standardEffect);
-
-  
-
                 meshEntity.AddComponent(new MaterialComponent() { Material = material });
             }
 
             RenderLayerDescription layer = assetsService.Load<RenderLayerDescription>(EvergineContent.RenderLayers.Opaque);
             material.LayerDescription = layer;
             _models[key] = meshEntity;
-
-
         }
 
         public void RemoveModel(string key)
@@ -99,31 +103,14 @@ namespace EvergineViewport
             AddOrUpdateModel(key, stlPath);
         }
 
-        /// <summary>
-        /// Show or hide a single loaded model by its key.
-        /// The key is the role name used when the mesh was loaded
-        /// (e.g. "OpPelvis", "OpFemur"). Silently does nothing if
-        /// the key doesn't exist yet.
-        /// </summary>
         public void SetModelVisible(string key, bool visible)
         {
             if (_models.TryGetValue(key, out var entity))
                 entity.IsEnabled = visible;
         }
 
-        /// <summary>
-        /// Hide every loaded model, then show only the ones whose
-        /// keys are in <paramref name="keysToShow"/>.
-        ///
-        /// Pass null (or an empty collection) to make ALL models visible.
-        ///
-        /// Called by MainPage.AdvanceToStep() each time the pipeline
-        /// moves to a new step, so the 3D viewer always shows exactly
-        /// the meshes relevant to the current step.
-        /// </summary>
         public void ShowOnlyModels(IEnumerable<string> keysToShow)
         {
-            // null means "show everything"
             if (keysToShow == null)
             {
                 foreach (var kvp in _models)
@@ -140,7 +127,7 @@ namespace EvergineViewport
         // Helpers
         // ----------------------------------------------------
 
-        private Mesh BuildMeshFromStl(StlModel model)
+        private Mesh BuildMeshFromStl(StlModel model, Vector3 referenceCenter, float referenceScale)
         {
             var graphicsContext = Application.Current.Container.Resolve<GraphicsContext>();
 
@@ -148,31 +135,23 @@ namespace EvergineViewport
             if (vertexCount == 0)
                 throw new InvalidOperationException("STL has no vertices.");
 
-            // two-sided geometry: front + back
             var vertexData = new VertexPositionNormal[vertexCount * 2];
 
-            var center = model.Center;
-            float invRadius = 1.0f / model.Radius;
-
-            Vector3 min = new(float.MaxValue);
-            Vector3 max = new(float.MinValue);
+            Vector3 min = new Vector3(float.MaxValue, float.MaxValue, float.MaxValue);
+            Vector3 max = new Vector3(float.MinValue, float.MinValue, float.MinValue);
 
             int outIndex = 0;
 
             for (int i = 0; i < vertexCount; i += 3)
             {
-                var v0 = model.Vertices[i];
-                var v1 = model.Vertices[i + 1];
-                var v2 = model.Vertices[i + 2];
-
-                Vector3 pos0 = (v0) * invRadius;
-                Vector3 pos1 = (v1) * invRadius;
-                Vector3 pos2 = (v2) * invRadius;
+                // Align relative to the global center, and scale down uniformly
+                Vector3 pos0 = (model.Vertices[i] - referenceCenter) * referenceScale;
+                Vector3 pos1 = (model.Vertices[i + 1] - referenceCenter) * referenceScale;
+                Vector3 pos2 = (model.Vertices[i + 2] - referenceCenter) * referenceScale;
 
                 Vector3 normal = model.Normals[i];
                 if (normal.LengthSquared() < 1e-8f)
                 {
-                    // front-face winding you want to use
                     Vector3 side1 = pos2 - pos0;
                     Vector3 side2 = pos1 - pos0;
                     normal = Vector3.Cross(side1, side2);
@@ -226,13 +205,13 @@ namespace EvergineViewport
                 .AddComponent(new Camera3D
                 {
                     BackgroundColor = Color.CornflowerBlue,
-                    NearPlane = 0.1f,
+                    NearPlane = 0.05f,
                     FarPlane = 1000f,
                 })
                 .AddComponent(_orbit = new OrbitCameraBehavior
                 {
                     Target = Vector3.Zero,
-                    Distance = 4f,
+                    Distance = 3.5f, // Standard distance. The objects are now size ~1.0
                 });
 
             var lightEntity = new Entity()
@@ -245,16 +224,6 @@ namespace EvergineViewport
             cameraEntity.AddChild(lightEntity);
 
             return cameraEntity;
-        }
-
-        private Entity CreateLight()
-        {
-            return new Entity()
-                .AddComponent(new Transform3D
-                {
-                    Position = new Vector3(3, 4, 5)
-                })
-                .AddComponent(new DirectionalLight());
         }
     }
 }

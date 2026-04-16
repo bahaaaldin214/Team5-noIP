@@ -1,6 +1,11 @@
 #include "stdafx.h"
 #include "MatlabBridge.h"
 #include <iostream>
+#include <filesystem>
+#include <cstdlib>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 MatlabBridge& MatlabBridge::Instance() {
     static MatlabBridge instance;
@@ -29,9 +34,44 @@ static int MyErrorHandler(const char* s) {
 
 bool MatlabBridge::Initialize() {
     std::lock_guard<std::mutex> lock(_mtx);
+    return InitializeUnlocked();
+}
+
+bool MatlabBridge::InitializeUnlocked() {
     if (isInitialized) return true;
 
 #ifdef USE_MATLAB
+#ifdef _WIN32
+    static HMODULE hipProcessModule = nullptr;
+    if (!hipProcessModule) {
+        std::filesystem::path dllPath = std::filesystem::current_path() / "HipProcessBridge.dll";
+        hipProcessModule = LoadLibraryA(dllPath.string().c_str());
+        if (!hipProcessModule) {
+            hipProcessModule = LoadLibraryA("HipProcessBridge.dll");
+        }
+        if (!hipProcessModule) {
+            std::cerr << "[MlCore] Error: Failed to load HipProcessBridge.dll before initialization." << std::endl;
+            return false;
+        }
+    }
+#endif
+
+    const char* tempPath = std::getenv("TEMP");
+    std::string mcrCacheRoot = tempPath ? std::string(tempPath) + "\\HipProcessBridgeMCRCache" : ".\\mcr_cache";
+    std::error_code cacheError;
+    std::filesystem::create_directories(mcrCacheRoot, cacheError);
+    if (cacheError) {
+        std::cerr << "[MlCore] Error: Unable to create MCR cache directory '" << mcrCacheRoot
+                  << "': " << cacheError.message() << std::endl;
+        return false;
+    }
+
+    if (_putenv_s("MCR_CACHE_ROOT", mcrCacheRoot.c_str()) != 0 ||
+        _putenv_s("MW_MCR_CACHE_ROOT", mcrCacheRoot.c_str()) != 0) {
+        std::cerr << "[MlCore] Error: Failed to configure MATLAB Runtime cache environment variables." << std::endl;
+        return false;
+    }
+
     const char* options[] = {
         "-logfile",
         "-nojvm",
@@ -76,7 +116,7 @@ void MatlabBridge::InitializeSession(int sessionId, const char* workingFolder, c
 {
     std::lock_guard<std::mutex> lock(_mtx);
 #ifdef USE_MATLAB
-    if (!isInitialized && !Initialize())
+    if (!isInitialized && !InitializeUnlocked())
         throw std::runtime_error("Failed to initialize MATLAB runtime.");
 
     try {
@@ -96,7 +136,7 @@ void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
 {
     std::lock_guard<std::mutex> lock(_mtx);
 #ifdef USE_MATLAB
-    if (!isInitialized && !Initialize())
+    if (!isInitialized && !InitializeUnlocked())
         throw std::runtime_error("Failed to initialize MATLAB runtime.");
 
     auto it = sessionDataModels.find(sessionId);

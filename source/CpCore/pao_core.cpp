@@ -61,6 +61,31 @@ int Native_UpdateSession(SessionData data) {
             session->preOpOrPostOp = data.preOpOrPostOp;
         }
 
+        /*
+        Real properties are:
+           properties
+        % 1) Base Properties (untyped, behaves like normal struct fields)
+        workingFolder = ''
+        CaseName      = ''
+        PreOpOrPostOp = 1
+        Laterality    = struct('Value', 1)
+        ClickedPoints = []
+
+        % 2) Outputs / Transforms
+        Pelvis_CT_2_Aligned = eye(4)
+        Femur_CT_2_Aligned  = eye(4)
+        NeckAxis = []
+
+        % 3) Surfaces
+        CTSpace_Surfaces = struct()
+
+        % 4) Other
+        IsolatedPAOFragment = struct('vertices', [], 'faces', [])
+    end
+        
+        */
+
+
         // Sync with MATLAB DataModel
         MatlabBridge::Instance().SetSessionProperty(data.sessionId, "workingFolder", data.workingFolder);
         MatlabBridge::Instance().SetSessionProperty(data.sessionId, "CaseName", data.caseName);

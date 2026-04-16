@@ -1,0 +1,57 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Maui launch and build",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "buildCmake",
+                "maui: Build"
+            ]
+        },
+        {
+            "label": "buildCmake",
+            "type": "shell",
+            "command": ".\\build_win.bat",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "build Cmake tests",
+            "type": "shell",
+            "command": ".\\build_win.bat --test",
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "run CpCore tests",
+            "type": "shell",
+            "command": "if (Test-Path .\\bin\\Release\\CpCore.exe) { .\\bin\\Release\\CpCore.exe } elseif (Test-Path .\\bin\\Release\\Debug\\CpCore.exe) { .\\bin\\Release\\Debug\\CpCore.exe } elseif (Test-Path .\\build\\Debug\\CpCore.exe) { .\\build\\Debug\\CpCore.exe } elseif (Test-Path .\\build\\CpCore.exe) { .\\build\\CpCore.exe } else { Write-Error 'CpCore test executable not found in test output locations. Run build Cmake tests first.'; exit 1 }",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "shell": {
+                    "executable": "powershell.exe",
+                    "args": [
+                        "-NoProfile",
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-Command"
+                    ]
+                }
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "CpCore Tests",
+            "dependsOrder": "sequence",
+            "dependsOn": [
+                "build Cmake tests",
+                "run CpCore tests"
+            ]
+        }
+    ]
+}
