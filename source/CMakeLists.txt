@@ -27,12 +27,13 @@ set(MATLAB_CURRENT_DIR
     CACHE PATH "Folder containing the active MATLAB generated package"
 )
 
-file(GLOB MATLAB_GENERATED_LIBS
-    "${MATLAB_CURRENT_DIR}/*.lib"
+file(GLOB MATLAB_GENERATED_SOURCES
+    "${MATLAB_CURRENT_DIR}/*.c"
+    "${MATLAB_CURRENT_DIR}/*.cpp"
 )
 
-file(GLOB MATLAB_GENERATED_DLLS
-    "${MATLAB_CURRENT_DIR}/*.dll"
+file(GLOB MATLAB_GENERATED_LIBS
+    "${MATLAB_CURRENT_DIR}/*.lib"
 )
 
 add_library(MatlabBridge SHARED
@@ -51,11 +52,6 @@ if(USE_MATLAB)
         "${MATLAB_INCLUDE_DIR}"
         "${MATLAB_COMPILATIONS_DIR}"
         "${MATLAB_CURRENT_DIR}"
-    )
-
-    file(GLOB MATLAB_GENERATED_SOURCES
-        "${MATLAB_CURRENT_DIR}/*.c"
-        "${MATLAB_CURRENT_DIR}/*.cpp"
     )
 
     target_sources(MatlabBridge PRIVATE
@@ -88,18 +84,6 @@ if(USE_MATLAB)
             mclmcrrt
             "${MATLAB_GENERATED_IMPORT_LIB}"
         )
-
-        if(MATLAB_GENERATED_DLLS)
-            add_custom_command(TARGET MatlabBridge POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    ${MATLAB_GENERATED_DLLS}
-                    "$<TARGET_FILE_DIR:MatlabBridge>"
-            )
-        else()
-            message(WARNING
-                "No MATLAB generated .dll found in ${MATLAB_CURRENT_DIR}; runtime initialization may fail."
-            )
-        endif()
     elseif(APPLE)
         target_link_libraries(MatlabBridge PRIVATE mwmclmcrrt)
     endif()
@@ -109,11 +93,8 @@ endif()
 
 set_target_properties(MatlabBridge PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    LIBRARY_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
@@ -152,11 +133,8 @@ target_link_libraries(CpCore PRIVATE MatlabBridge)
 
 set_target_properties(CpCore PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    LIBRARY_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    ARCHIVE_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"

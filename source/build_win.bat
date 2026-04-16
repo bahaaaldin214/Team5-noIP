@@ -2,14 +2,12 @@
 setlocal
 
 echo [INFO] Detecting architecture...
-set "HOST_ARCH=%PROCESSOR_ARCHITECTURE%"
-if defined PROCESSOR_ARCHITEW6432 set "HOST_ARCH=%PROCESSOR_ARCHITEW6432%"
-echo [INFO] Architecture detected: %HOST_ARCH%
+echo [INFO] Architecture detected: %PROCESSOR_ARCHITECTURE%
 
 :: 1. Set the correct architecture for vcvarsall.bat
 set "VCVARS_ARCH=amd64"
-if /I "%HOST_ARCH%"=="x86" set "VCVARS_ARCH=x86"
-if /I "%HOST_ARCH%"=="ARM64" (
+if /I "%PROCESSOR_ARCHITECTURE%"=="x86" set "VCVARS_ARCH=x86"
+if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
     set "VCVARS_ARCH=arm64"
     echo [WARNING] ARM64 detected. MATLAB Runtime is not supported on this architecture.
     set MATLAB_FLAG=-DUSE_MATLAB=OFF
@@ -17,14 +15,6 @@ if /I "%HOST_ARCH%"=="ARM64" (
 )
 
 set MATLAB_FLAG=-DUSE_MATLAB=ON
-
-if defined MATLAB_RUNTIME_PATH (
-    if not exist "%MATLAB_RUNTIME_PATH%\mclmcrrt*.dll" (
-        if exist "%MATLAB_RUNTIME_PATH%\runtime\win64\mclmcrrt*.dll" (
-            set "MATLAB_RUNTIME_PATH=%MATLAB_RUNTIME_PATH%\runtime\win64"
-        )
-    )
-)
 
 if not defined MATLAB_RUNTIME_PATH (
     echo [INFO] MATLAB_RUNTIME_PATH not set. Searching in Program Files...
@@ -71,13 +61,7 @@ if not exist "%MATLAB_LIB%\mclmcrrt.lib" (
 set "VS_PATH="
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
 if exist "%VSWHERE%" (
-    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requiresAny -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.Tools.ARM64 -property installationPath`) do (
-        set "VS_PATH=%%i"
-    )
-)
-
-if not defined VS_PATH if exist "%VSWHERE%" (
-    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -property installationPath`) do (
+    for /f "usebackq tokens=*" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
         set "VS_PATH=%%i"
     )
 )
@@ -92,6 +76,17 @@ if not defined VS_PATH (
 )
 
 echo [INFO] Initializing Visual Studio environment...
+
+:: Find the installation path of the latest Visual Studio
+set "VS_PATH="
+for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do (
+    set "VS_PATH=%%i"
+)
+
+if not defined VS_PATH (
+    echo [ERROR] Visual Studio installation not found.
+    exit /b 1
+)
 
 set "VCVARS_PATH=%VS_PATH%\VC\Auxiliary\Build\vcvarsall.bat"
 
@@ -132,35 +127,12 @@ echo [INFO] Using CMake at: "%CMAKE_EXE%"
 echo [INFO] Configuring CMake...
 
 set "CMAKE_GENERATOR="
-set "CMAKE_MAKE_PROGRAM_FLAG="
-
-if /I "%HOST_ARCH%"=="ARM64" (
-    set "NINJA_EXE="
-    where ninja >nul 2>nul
-    if %errorlevel% equ 0 (
-        set "NINJA_EXE=ninja"
-    ) else if defined VS_PATH if exist "%VS_PATH%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe" (
-        set "NINJA_EXE=%VS_PATH%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
-    )
-
-    if not defined NINJA_EXE (
-        echo [ERROR] ARM64 builds require Ninja, but ninja.exe was not found on PATH or in Visual Studio.
-        exit /b 1
-    )
-
-    echo [INFO] ARM64 detected. Forcing Ninja generator.
+where ninja >nul 2>nul
+if %errorlevel% equ 0 (
+    echo [INFO] Ninja detected. Using Ninja generator.
     set "CMAKE_GENERATOR=-G Ninja"
-    if /I not "%NINJA_EXE%"=="ninja" (
-        set "CMAKE_MAKE_PROGRAM_FLAG=-DCMAKE_MAKE_PROGRAM=""%NINJA_EXE%"""
-    )
 ) else (
-    where ninja >nul 2>nul
-    if %errorlevel% equ 0 (
-        echo [INFO] Ninja detected. Using Ninja generator.
-        set "CMAKE_GENERATOR=-G Ninja"
-    ) else (
-        echo [INFO] Ninja not found. Letting CMake choose the default generator.
-    )
+    echo [INFO] Ninja not found. Letting CMake choose the default generator.
 )
 
 if exist build (
@@ -186,9 +158,6 @@ echo [INFO] BUILD_CONFIG: %BUILD_CONFIG%
 
 :: 4. Run CMake safely wrapped in quotes
 "%CMAKE_EXE%" %CMAKE_GENERATOR% ^
-  %CMAKE_MAKE_PROGRAM_FLAG% ^
-  -DCMAKE_C_COMPILER=cl ^
-  -DCMAKE_CXX_COMPILER=cl ^
   %MATLAB_FLAG% ^
   %TEST_FLAG% ^
   -DMATLAB_INCLUDE_DIR="%MATLAB_INCLUDE%" ^
