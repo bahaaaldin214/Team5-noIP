@@ -1,4 +1,6 @@
-﻿using Evergine.Common.Graphics;
+﻿#nullable enable
+
+using Evergine.Common.Graphics;
 using Evergine.Common.Graphics.VertexFormats;
 using Evergine.Components.Graphics3D;
 using Evergine.Framework;
@@ -22,8 +24,9 @@ namespace EvergineViewport
     {
         // key = some model id (path or logical name)
         private readonly Dictionary<string, Entity> _models = new();
+        private readonly Dictionary<string, Material> _originalMaterials = new();
         private readonly ConcurrentQueue<Action> _pendingSceneActions = new();
-        private OrbitCameraBehavior _orbit;
+        private OrbitCameraBehavior _orbit = null!;
 
         // --- THE FIX: Shared Reference Coordinates ---
         // These lock the entire scene's scale and center to the first loaded model
@@ -97,11 +100,80 @@ namespace EvergineViewport
             });
         }
 
+        private string? _highlightedKey = null;
+        private bool? _isLeftSideOperative = null;
+
+        public void HighlightModel(string? highlightedKey)
+        {
+            _highlightedKey = highlightedKey;
+            EnqueueSceneAction(ApplyAllVisualStates);
+        }
+
+        public void SetOperativeSide(bool isLeft)
+        {
+            _isLeftSideOperative = isLeft;
+            EnqueueSceneAction(ApplyAllVisualStates);
+        }
+
+        private void ApplyAllVisualStates()
+        {
+            var assetsService = Application.Current.Container.Resolve<AssetsService>();
+            
+            foreach (var kvp in _models)
+            {
+                var key = kvp.Key;
+                var root = kvp.Value;
+                var meshComp = root.FindComponentInChildren<MeshComponent>();
+                var meshEntity = meshComp?.Owner ?? root;
+                var materialComp = meshEntity.FindComponent<MaterialComponent>();
+
+                if (materialComp == null) continue;
+                if (!_originalMaterials.TryGetValue(key, out var original)) continue;
+
+                Material materialToApply;
+
+                if (key == _highlightedKey)
+                {
+                    // FOCUS: Yellow tint
+                    materialToApply = original.Clone();
+                    var decorator = new StandardMaterial(materialToApply);
+                    decorator.BaseColor = new Color(1.0f, 1.0f, 0.4f, 1.0f); // Soft yellow
+                }
+                else
+                {
+                    bool isLeftMesh = key.StartsWith("Left", StringComparison.OrdinalIgnoreCase);
+                    bool isRightMesh = key.StartsWith("Right", StringComparison.OrdinalIgnoreCase);
+
+                    bool isNonOperative = false;
+                    if (_isLeftSideOperative.HasValue)
+                    {
+                        if (_isLeftSideOperative.Value && isRightMesh) isNonOperative = true;
+                        if (!_isLeftSideOperative.Value && isLeftMesh) isNonOperative = true;
+                    }
+
+                    if (isNonOperative)
+                    {
+                        // NON-OPERATIVE: Pink tint (as requested: 'slight red overlay exactly as we have now')
+                        materialToApply = original.Clone();
+                        var decorator = new StandardMaterial(materialToApply);
+                        decorator.BaseColor = new Color(1.0f, 0.85f, 0.85f, 1.0f);
+                    }
+                    else
+                    {
+                        // OPERATIVE / NORMAL
+                        materialToApply = original;
+                    }
+                }
+
+                materialComp.Material = materialToApply;
+            }
+        }
+
         public void SetModelCenter(string key, Vector3 center)
         {
             EnqueueSceneAction(() =>
             {
-                if (!_models.TryGetValue(key, out var entity))
+                if (!_models.TryGetValue(key, out var entity) || _globalCenter == null)
                 {
                     return;
                 }
@@ -109,12 +181,15 @@ namespace EvergineViewport
                 var transform = entity.FindComponent<Transform3D>() ?? entity.FindComponentInChildren<Transform3D>();
                 if (transform != null)
                 {
-                    transform.Position = center;
+                    // The mesh vertices were built as: (Vertex - _globalCenter) * _globalScale
+                    // To set a NEW center 'C' in STL space, the translation 'T' in Evergine space should be:
+                    // T = (C - _globalCenter) * _globalScale
+                    transform.Position = (center - _globalCenter.Value) * _globalScale;
                 }
             });
         }
 
-        public void ShowOnlyModels(IEnumerable<string> keysToShow)
+        public void ShowOnlyModels(IEnumerable<string>? keysToShow)
         {
             var keysSnapshot = keysToShow?.ToList();
             EnqueueSceneAction(() => ShowOnlyModelsCore(keysSnapshot));
@@ -151,16 +226,7 @@ namespace EvergineViewport
             // Register it in the scene
             this.Managers.EntityManager.Add(root);
 
-            // Find the entity that actually has the mesh
-            var meshComp = root.FindComponentInChildren<MeshComponent>();
-            var meshEntity = meshComp?.Owner ?? root;
-
-            // Add physics body + collider on the mesh entity
-            meshEntity
-                .AddComponent(new StaticBody3D())  // physics body
-                .AddComponent(new BoxCollider3D()); // collider (fits mesh extents by default)
-
-            var materialComp = meshEntity.FindComponentInChildren<MaterialComponent>();
+            var materialComp = root.FindComponentInChildren<MaterialComponent>();
             Material material;
 
             if (materialComp != null && materialComp.Material != null)
@@ -171,12 +237,25 @@ namespace EvergineViewport
             {
                 Effect standardEffect = assetsService.Load<Effect>(EvergineContent.Effects.StandardEffect);
                 material = new Material(standardEffect);
+                
+                // Find the entity that actually has the mesh to add material and physics
+                var meshComp = root.FindComponentInChildren<MeshComponent>();
+                var meshEntity = meshComp?.Owner ?? root;
+                
                 meshEntity.AddComponent(new MaterialComponent() { Material = material });
+                
+                // Add physics body + collider on the mesh entity
+                meshEntity
+                    .AddComponent(new StaticBody3D())  // physics body
+                    .AddComponent(new BoxCollider3D()); // collider (fits mesh extents by default)
             }
 
             RenderLayerDescription layer = assetsService.Load<RenderLayerDescription>(EvergineContent.RenderLayers.Opaque);
             material.LayerDescription = layer;
-            _models[key] = meshEntity;
+            
+            _originalMaterials[key] = material;
+            _models[key] = root;
+            ApplyAllVisualStates();
         }
 
         private void RemoveModelCore(string key)
@@ -185,10 +264,11 @@ namespace EvergineViewport
             {
                 this.Managers.EntityManager.Remove(entity);
                 _models.Remove(key);
+                _originalMaterials.Remove(key);
             }
         }
 
-        private void ShowOnlyModelsCore(IEnumerable<string> keysToShow)
+        private void ShowOnlyModelsCore(IEnumerable<string>? keysToShow)
         {
             if (keysToShow == null)
             {

@@ -156,7 +156,7 @@ namespace EvergineViewport.MAUI.Services
             };
 
             targetSession.Meshes.Add(mesh);
-            SaveMeshToDatabase(targetSession.Id, mesh);
+            mesh.Id = SaveMeshToDatabase(targetSession.Id, mesh);
             return mesh;
         }
 
@@ -180,7 +180,7 @@ namespace EvergineViewport.MAUI.Services
                     FilePath = mesh.FilePath
                 };
                 session.Meshes.Add(model);
-                SaveMeshToDatabase(session.Id, model);
+                model.Id = SaveMeshToDatabase(session.Id, model);
             }
         }
 
@@ -632,10 +632,14 @@ namespace EvergineViewport.MAUI.Services
                 );
 
                 CREATE TABLE IF NOT EXISTS meshes(
-                    id INTEGER PRIMARY KEY,
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
                     session_id INTEGER NOT NULL,
                     name TEXT NOT NULL,
-                    path TEXT NOT NULL
+                    path TEXT NOT NULL,
+                    is_visible INTEGER NOT NULL DEFAULT 1,
+                    center_x REAL NOT NULL DEFAULT 0,
+                    center_y REAL NOT NULL DEFAULT 0,
+                    center_z REAL NOT NULL DEFAULT 0
                 );
 
                 CREATE TABLE IF NOT EXISTS patient_pipeline_state(
@@ -694,6 +698,38 @@ namespace EvergineViewport.MAUI.Services
             {
                 // Column already exists.
             }
+
+            // --- MIGRATION: Add missing columns to meshes table ---
+            string[] meshColumns = {
+                "ALTER TABLE meshes ADD COLUMN is_visible INTEGER NOT NULL DEFAULT 1;",
+                "ALTER TABLE meshes ADD COLUMN center_x REAL NOT NULL DEFAULT 0;",
+                "ALTER TABLE meshes ADD COLUMN center_y REAL NOT NULL DEFAULT 0;",
+                "ALTER TABLE meshes ADD COLUMN center_z REAL NOT NULL DEFAULT 0;"
+            };
+
+            foreach (var sql in meshColumns)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                try { cmd.ExecuteNonQuery(); }
+                catch (SqliteException) { /* Column likely already exists */ }
+            }
+
+            // --- MIGRATION: Add missing columns to sessions table ---
+            string[] sessionColumns = {
+                "ALTER TABLE sessions ADD COLUMN working_folder TEXT;",
+                "ALTER TABLE sessions ADD COLUMN case_name TEXT;",
+                "ALTER TABLE sessions ADD COLUMN laterality INTEGER NOT NULL DEFAULT 1;",
+                "ALTER TABLE sessions ADD COLUMN preop_postop INTEGER NOT NULL DEFAULT 1;"
+            };
+
+            foreach (var sql in sessionColumns)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = sql;
+                try { cmd.ExecuteNonQuery(); }
+                catch (SqliteException) { /* Column likely already exists */ }
+            }
         }
 
         private void LoadPatientsFromDatabase()
@@ -705,7 +741,7 @@ namespace EvergineViewport.MAUI.Services
             var sessionsById = new Dictionary<int, SessionModel>();
             using (var sessionsCommand = connection.CreateCommand())
             {
-                sessionsCommand.CommandText = "SELECT id, patient_id, name FROM sessions ORDER BY id;";
+                sessionsCommand.CommandText = "SELECT id, patient_id, name, working_folder, case_name, laterality, preop_postop FROM sessions ORDER BY id;";
                 using var reader = sessionsCommand.ExecuteReader();
                 while (reader.Read())
                 {
@@ -719,7 +755,11 @@ namespace EvergineViewport.MAUI.Services
                     var session = new SessionModel
                     {
                         Id = reader.GetInt32(0),
-                        Name = reader.GetString(2)
+                        Name = reader.GetString(2),
+                        WorkingFolder = reader.IsDBNull(3) ? "" : reader.GetString(3),
+                        CaseName = reader.IsDBNull(4) ? "" : reader.GetString(4),
+                        Laterality = reader.IsDBNull(5) ? 1 : reader.GetInt32(5),
+                        PreOpOrPostOp = reader.IsDBNull(6) ? 1 : reader.GetInt32(6)
                     };
                     sessions.Add(session);
                     sessionsById[session.Id] = session;
@@ -728,7 +768,7 @@ namespace EvergineViewport.MAUI.Services
 
             using (var meshesCommand = connection.CreateCommand())
             {
-                meshesCommand.CommandText = "SELECT id, session_id, name, path FROM meshes ORDER BY id;";
+                meshesCommand.CommandText = "SELECT id, session_id, name, path, is_visible, center_x, center_y, center_z FROM meshes ORDER BY id;";
                 using var reader = meshesCommand.ExecuteReader();
                 while (reader.Read())
                 {
@@ -743,6 +783,8 @@ namespace EvergineViewport.MAUI.Services
                         Id = reader.GetInt32(0),
                         Name = reader.GetString(2),
                         FilePath = reader.GetString(3),
+                        IsVisible = reader.GetInt32(4) != 0,
+                        Center = new Vector3(reader.GetFloat(5), reader.GetFloat(6), reader.GetFloat(7))
                     });
                 }
             }
@@ -794,28 +836,113 @@ namespace EvergineViewport.MAUI.Services
             command.ExecuteNonQuery();
         }
 
+        public void UpdateSessionMetadata(SessionModel session)
+        {
+            if (session == null) return;
+
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = 
+                """
+                UPDATE sessions 
+                SET working_folder = $folder, 
+                    case_name = $caseName, 
+                    laterality = $laterality, 
+                    preop_postop = $preop 
+                WHERE id = $id;
+                """;
+            command.Parameters.AddWithValue("$folder", session.WorkingFolder ?? "");
+            command.Parameters.AddWithValue("$caseName", session.CaseName ?? "");
+            command.Parameters.AddWithValue("$laterality", session.Laterality);
+            command.Parameters.AddWithValue("$preop", session.PreOpOrPostOp);
+            command.Parameters.AddWithValue("$id", session.Id);
+            command.ExecuteNonQuery();
+
+            // Sync with Native Core
+            _ = Task.Run(() => Native.Native_UpdateSession(CreateSessionData(session)));
+        }
+
         private void SaveSessionToDatabase(int patientId, SessionModel session)
         {
             using var connection = new SqliteConnection($"Data Source={_dbPath}");
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "INSERT OR REPLACE INTO sessions(id, patient_id, name) VALUES ($id, $patientId, $name);";
+            command.CommandText = 
+                """
+                INSERT OR REPLACE INTO sessions(id, patient_id, name, working_folder, case_name, laterality, preop_postop) 
+                VALUES ($id, $patientId, $name, $folder, $caseName, $laterality, $preop);
+                """;
             command.Parameters.AddWithValue("$id", session.Id);
             command.Parameters.AddWithValue("$patientId", patientId);
             command.Parameters.AddWithValue("$name", session.Name);
+            command.Parameters.AddWithValue("$folder", session.WorkingFolder ?? "");
+            command.Parameters.AddWithValue("$caseName", session.CaseName ?? "");
+            command.Parameters.AddWithValue("$laterality", session.Laterality);
+            command.Parameters.AddWithValue("$preop", session.PreOpOrPostOp);
             command.ExecuteNonQuery();
         }
 
-        private void SaveMeshToDatabase(int sessionId, MeshModel mesh)
+        private int SaveMeshToDatabase(int sessionId, MeshModel mesh)
+        {
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var insertCommand = connection.CreateCommand();
+            insertCommand.CommandText = 
+                """
+                INSERT INTO meshes(session_id, name, path, is_visible, center_x, center_y, center_z) 
+                VALUES ($sessionId, $name, $path, $isVisible, $centerX, $centerY, $centerZ);
+                """;
+            insertCommand.Parameters.AddWithValue("$sessionId", sessionId);
+            insertCommand.Parameters.AddWithValue("$name", mesh.Name);
+            insertCommand.Parameters.AddWithValue("$path", mesh.FilePath);
+            insertCommand.Parameters.AddWithValue("$isVisible", mesh.IsVisible ? 1 : 0);
+            insertCommand.Parameters.AddWithValue("$centerX", mesh.Center.X);
+            insertCommand.Parameters.AddWithValue("$centerY", mesh.Center.Y);
+            insertCommand.Parameters.AddWithValue("$centerZ", mesh.Center.Z);
+            insertCommand.ExecuteNonQuery();
+
+            using var rowIdCommand = connection.CreateCommand();
+            rowIdCommand.CommandText = "SELECT last_insert_rowid();";
+            object? scalar = rowIdCommand.ExecuteScalar();
+            return scalar is long rowId ? (int)rowId : 0;
+        }
+
+        public void UpdateMeshProperties(MeshModel mesh)
         {
             using var connection = new SqliteConnection($"Data Source={_dbPath}");
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "INSERT OR REPLACE INTO meshes(id, session_id, name, path) VALUES ($id, $sessionId, $name, $path);";
+            command.CommandText = 
+                """
+                UPDATE meshes 
+                SET is_visible = $isVisible, 
+                    center_x = $centerX, 
+                    center_y = $centerY, 
+                    center_z = $centerZ 
+                WHERE id = $id;
+                """;
+            command.Parameters.AddWithValue("$isVisible", mesh.IsVisible ? 1 : 0);
+            command.Parameters.AddWithValue("$centerX", mesh.Center.X);
+            command.Parameters.AddWithValue("$centerY", mesh.Center.Y);
+            command.Parameters.AddWithValue("$centerZ", mesh.Center.Z);
             command.Parameters.AddWithValue("$id", mesh.Id);
-            command.Parameters.AddWithValue("$sessionId", sessionId);
-            command.Parameters.AddWithValue("$name", mesh.Name);
+            command.ExecuteNonQuery();
+        }
+
+        public void UpdateMeshPath(MeshModel mesh)
+        {
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                """
+                UPDATE meshes
+                SET path = $path
+                WHERE id = $id;
+                """;
             command.Parameters.AddWithValue("$path", mesh.FilePath);
+            command.Parameters.AddWithValue("$id", mesh.Id);
             command.ExecuteNonQuery();
         }
 

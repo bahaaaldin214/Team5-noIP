@@ -29,9 +29,16 @@ namespace EvergineViewport.MAUI.Views
         }
     }
 
+    public class PickerResult
+    {
+        public Dictionary<MeshRole, string> MeshAssignments { get; } = new();
+        public bool IsLeftSide { get; set; }
+        public bool IsPreOp { get; set; }
+    }
+
     public partial class StlDirectoryPickerPopup : Popup
     {
-        public Dictionary<MeshRole, string>? AssignmentResult { get; private set; }
+        public PickerResult? Result { get; private set; }
 
         private readonly string _directoryPath;
         private readonly List<string> _availableFiles;
@@ -39,16 +46,30 @@ namespace EvergineViewport.MAUI.Views
 
         private static readonly List<RoleDefinition> RoleDefinitions = new()
         {
-            new RoleDefinition(MeshRole.PelvisSubchon, "Pelvic Subchondral Bone", 
-                required: new[] { "pelvis" }, 
-                excluded: new[] { "contra", "cart", "pao" }),
+            // LEFT SIDE
+            new RoleDefinition(MeshRole.LeftPelvisSubchon, "Pelvic Subchondral Bone", 
+                required: new[] { "pelvis", "left" }, 
+                excluded: new[] { "cart", "pao" }),
                 
-            new RoleDefinition(MeshRole.FemurSubchon, "Femoral Subchondral Bone", 
-                required: new[] { "femur" }, 
-                excluded: new[] { "contra", "cart", "neck" }),
+            new RoleDefinition(MeshRole.LeftFemurSubchon, "Femoral Subchondral Bone", 
+                required: new[] { "femur", "left" }, 
+                excluded: new[] { "cart", "neck" }),
                 
-            new RoleDefinition(MeshRole.RegionalSubchon, "Regional Subchondral Bone", 
-                required: new[] { "regional" }, 
+            new RoleDefinition(MeshRole.LeftRegionalSubchon, "Regional Subchondral Bone", 
+                required: new[] { "regional", "left" }, 
+                excluded: new[] { "cart", "pao" }),
+
+            // RIGHT SIDE
+            new RoleDefinition(MeshRole.RightPelvisSubchon, "Pelvic Subchondral Bone", 
+                required: new[] { "pelvis", "right" }, 
+                excluded: new[] { "cart", "pao" }),
+                
+            new RoleDefinition(MeshRole.RightFemurSubchon, "Femoral Subchondral Bone", 
+                required: new[] { "femur", "right" }, 
+                excluded: new[] { "cart", "neck" }),
+                
+            new RoleDefinition(MeshRole.RightRegionalSubchon, "Regional Subchondral Bone", 
+                required: new[] { "regional", "right" }, 
                 excluded: new[] { "cart", "pao" })
         };
 
@@ -60,7 +81,7 @@ namespace EvergineViewport.MAUI.Views
             _availableFiles = stlFilePaths
                 .Select(System.IO.Path.GetFileName)
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase)
-                .ToList();
+                .ToList()!;
 
             DirectoryLabel.Text = $"Directory: {directoryPath}";
 
@@ -78,7 +99,14 @@ namespace EvergineViewport.MAUI.Views
                 var row = new BoneAssignmentRow(def, options);
                 row.Dropdown.SelectedIndexChanged += OnSelectionChanged;
                 
-                BoneRowsContainer.Add(row.Layout);
+                if (def.Role.ToString().StartsWith("Left"))
+                {
+                    LeftBoneRowsContainer.Add(row.Layout);
+                }
+                else
+                {
+                    RightBoneRowsContainer.Add(row.Layout);
+                }
                 _rows.Add(row);
             }
         }
@@ -130,24 +158,24 @@ namespace EvergineViewport.MAUI.Views
 
         private async void OnCancelClicked(object sender, EventArgs e)
         {
-            AssignmentResult = null;
+            Result = null;
             await CloseAsync();
         }
 
         private async void OnConfirmClicked(object sender, EventArgs e)
         {
-            var result = new Dictionary<MeshRole, string>();
+            var assignments = new Dictionary<MeshRole, string>();
 
             foreach (var row in _rows)
             {
                 if (!string.IsNullOrEmpty(row.SelectedFile))
                 {
                     string fullPath = System.IO.Path.Combine(_directoryPath, row.SelectedFile);
-                    result[row.Definition.Role] = fullPath;
+                    assignments[row.Definition.Role] = fullPath;
                 }
             }
 
-            if (result.Count == 0)
+            if (assignments.Count == 0)
             {
                 ErrorLabel.Text = "Please assign at least one STL file to a bone category.";
                 ErrorLabel.IsVisible = true;
@@ -155,7 +183,13 @@ namespace EvergineViewport.MAUI.Views
             }
 
             ErrorLabel.IsVisible = false;
-            AssignmentResult = result;
+            Result = new PickerResult
+            {
+                IsLeftSide = OperativeLeftRadio.IsChecked,
+                IsPreOp = PreOpRadio.IsChecked
+            };
+            foreach (var kvp in assignments) Result.MeshAssignments[kvp.Key] = kvp.Value;
+
             await CloseAsync();
         }
 
@@ -171,27 +205,30 @@ namespace EvergineViewport.MAUI.Views
             {
                 Definition = def;
 
+                bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
                 Layout = new VerticalStackLayout { Spacing = 4 };
                 Layout.Add(new Label
                 {
                     Text = def.DisplayName,
                     FontSize = 13,
                     FontAttributes = FontAttributes.Bold,
-                    TextColor = Color.FromArgb("#0d0d0d"),
+                    TextColor = isDark ? Colors.White : Color.FromArgb("#0d0d0d"),
                 });
 
                 Dropdown = new Picker
                 {
                     Title = "Select file ▼",
-                    BackgroundColor = Color.FromArgb("#ededecba"),
-                    ItemsSource = options
+                    BackgroundColor = isDark ? Color.FromArgb("#334155") : Color.FromArgb("#ededecba"),
+                    TextColor = isDark ? Colors.White : Colors.Black,
+                    ItemsSource = options,
+                    SelectedIndex = 0
                 };
 
                 Layout.Add(Dropdown);
                 Layout.Add(new BoxView
                 {
                     HeightRequest = 1,
-                    BackgroundColor = Color.FromArgb("#5b5b5b"),
+                    BackgroundColor = isDark ? Color.FromArgb("#475569") : Color.FromArgb("#5b5b5b"),
                     Margin = new Thickness(0, 6, 0, 0),
                 });
             }
@@ -214,9 +251,17 @@ namespace EvergineViewport.MAUI.Views
 
             public void UpdateVisuals()
             {
-                Dropdown.BackgroundColor = Dropdown.SelectedIndex > 0
-                    ? Color.FromArgb("#67df71")
-                    : Color.FromArgb("#ededecba");
+                bool isDark = Application.Current?.RequestedTheme == AppTheme.Dark;
+                if (Dropdown.SelectedIndex > 0)
+                {
+                    Dropdown.BackgroundColor = Color.FromArgb("#67df71");
+                    Dropdown.TextColor = Colors.Black; // Green bg always black text for contrast
+                }
+                else
+                {
+                    Dropdown.BackgroundColor = isDark ? Color.FromArgb("#334155") : Color.FromArgb("#ededecba");
+                    Dropdown.TextColor = isDark ? Colors.White : Colors.Black;
+                }
             }
         }
     }

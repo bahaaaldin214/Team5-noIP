@@ -26,13 +26,25 @@ namespace EvergineViewport.MAUI.Models
     public enum MeshRole
     {
         Unknown         = 0,
-        Femur           = 1,   // Full femur surface        → C++ fileNameF
-        FemurSubchon    = 2,   // Femur subchondral bone    → C++ fileNameFSB
-        FemurCartilage  = 3,   // Femur cartilage           → C++ fileNameFC
-        Pelvis          = 4,   // Full pelvis surface       → C++ fileNameP
-        PelvisSubchon   = 5,   // Pelvis subchondral bone   → C++ fileNamePSB
-        PelvisCartilage = 6,   // Pelvis cartilage          → C++ fileNamePC
-        RegionalSubchon = 7,   // Regional subchondral bone → (optional extra)
-        Other           = 8,   // Any mesh that doesn't fit → (ignored by DEA)
+
+        // Left Side
+        LeftFemurSubchon    = 10,
+        LeftPelvisSubchon   = 11,
+        LeftRegionalSubchon = 12,
+
+        // Right Side
+        RightFemurSubchon   = 20,
+        RightPelvisSubchon  = 21,
+        RightRegionalSubchon = 22,
+
+        // Generic / Legacy
+        Femur           = 1,
+        FemurSubchon    = 2,
+        FemurCartilage  = 3,
+        Pelvis          = 4,
+        PelvisSubchon   = 5,
+        PelvisCartilage = 6,
+        RegionalSubchon = 7,
+        Other           = 8,
     }
 }

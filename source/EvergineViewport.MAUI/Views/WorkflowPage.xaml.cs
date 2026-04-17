@@ -50,29 +50,49 @@ namespace Main
         // list  -> show only the listed roles (others are hidden)
         //
         private static readonly MeshRole[]?[] _stepVisibility =
-
-            // WE CAN ADD OTHER MESHROLES IN LATER, THIS IS JUST SO WE CAN RUN STUFF RN
         {
             // 0 - Load surfaces:               show everything that's been loaded
             null,
-            // 1 - Laterality + Pre/Post Op:    full picture for both decisions
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
-                    MeshRole.RegionalSubchon },
+            // 1 - Session Metadata:            show all bone components
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.LeftFemurSubchon, MeshRole.LeftRegionalSubchon,
+                MeshRole.RightPelvisSubchon, MeshRole.RightFemurSubchon, MeshRole.RightRegionalSubchon,
+                MeshRole.PelvisSubchon, MeshRole.FemurSubchon, MeshRole.RegionalSubchon 
+            },
             // 2 - Cartilage projection:        bone + cartilage on operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
-                    MeshRole.RegionalSubchon },
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.LeftFemurSubchon, MeshRole.LeftRegionalSubchon,
+                MeshRole.RightPelvisSubchon, MeshRole.RightFemurSubchon, MeshRole.RightRegionalSubchon,
+                MeshRole.PelvisSubchon, MeshRole.FemurSubchon, MeshRole.RegionalSubchon 
+            },
             // 3 - Alignment:                   pelvis and femur alignment
-            new[] { MeshRole.PelvisSubchon },
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.RightPelvisSubchon, MeshRole.PelvisSubchon 
+            },
             // 4 - Cut PAO fragment:            pelvis + the fragment being cut
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.LeftFemurSubchon,
+                MeshRole.RightPelvisSubchon, MeshRole.RightFemurSubchon,
+                MeshRole.PelvisSubchon, MeshRole.FemurSubchon 
+            },
             // 5 - Run DEA:                     full operative side
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.LeftFemurSubchon,
+                MeshRole.RightPelvisSubchon, MeshRole.RightFemurSubchon,
+                MeshRole.PelvisSubchon, MeshRole.FemurSubchon 
+            },
             // 6 - Calculate overexposures:     cartilage + fragment
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
-                    MeshRole.RegionalSubchon },
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.LeftFemurSubchon, MeshRole.LeftRegionalSubchon,
+                MeshRole.RightPelvisSubchon, MeshRole.RightFemurSubchon, MeshRole.RightRegionalSubchon,
+                MeshRole.PelvisSubchon, MeshRole.FemurSubchon, MeshRole.RegionalSubchon 
+            },
             // 7 - Regional contact stresses:   show everything
-            new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
-                    MeshRole.RegionalSubchon },
+            new[] { 
+                MeshRole.LeftPelvisSubchon, MeshRole.LeftFemurSubchon, MeshRole.LeftRegionalSubchon,
+                MeshRole.RightPelvisSubchon, MeshRole.RightFemurSubchon, MeshRole.RightRegionalSubchon,
+                MeshRole.PelvisSubchon, MeshRole.FemurSubchon, MeshRole.RegionalSubchon 
+            },
         };
 
         private readonly List<PipelineCommandModel> _pipelineCommands;
@@ -84,6 +104,8 @@ namespace Main
         private MeshRole? _selectedMeshRole;
         private MeshModel? _selectedMeshModel;
         private bool _isUpdatingMeshPropertiesUi;
+        private bool _metadataCapturedInPicker;
+        private bool _sceneReady;
 
         private readonly MainViewModel _viewModel;
 
@@ -105,6 +127,7 @@ namespace Main
             // Start at step 0 — only PickStl is enabled (all are visible; others disabled in XAML).
             currentStep                    = 0;
             this.evergineApplication       = new MyApplication();
+            this.evergineApplication.SceneReady += OnSceneReady;
             this.evergineView.Application  = this.evergineApplication;
             _viewModel                     = viewModel;
             BindingContext                 = _viewModel;
@@ -116,16 +139,30 @@ namespace Main
         protected override void OnAppearing()
         {
             base.OnAppearing();
-            LoadSessionMeshesIntoViewer();
-            RefreshMeshManagementPanel();
-            UpdateSelectedMeshDetails(_selectedMeshRole);
-            RestorePipelinePosition();
+            SyncWorkflowUiAndViewer();
         }
 
 
         private void OnSceneReady(object? sender, EventArgs e)
         {
-            // Scene is created, we can reopen "unsaved/autosave" changes here
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                _sceneReady = true;
+                SyncWorkflowUiAndViewer();
+            });
+        }
+
+        private void SyncWorkflowUiAndViewer()
+        {
+            if (!_sceneReady)
+            {
+                return;
+            }
+
+            LoadSessionMeshesIntoViewer();
+            RefreshMeshManagementPanel();
+            UpdateSelectedMeshDetails(_selectedMeshRole);
+            RestorePipelinePosition();
         }
 
         // ════════════════════════════════════════════════════════════════
@@ -189,19 +226,33 @@ namespace Main
 
                 // ── Bone assignment popup ─────────────────────────────────
                 var assignmentPopup = new StlDirectoryPickerPopup(directoryPath, stlFiles);
-                await this.ShowPopupAsync(assignmentPopup);
+                var rawResult = await this.ShowPopupAsync(assignmentPopup);
+                var pickerResult = rawResult as PickerResult ?? assignmentPopup.Result;
 
-                var assignments = assignmentPopup.AssignmentResult;
-                if (assignments == null || assignments.Count == 0) return;
+                if (pickerResult == null) return;
+
+                // Update Session Metadata
+                _viewModel.ActiveSession.Laterality = pickerResult.IsLeftSide ? 1 : 2;
+                _viewModel.ActiveSession.PreOpOrPostOp = pickerResult.IsPreOp ? 1 : 2;
+                _viewModel.ActiveSession.WorkingFolder = directoryPath;
+                _viewModel.ActiveSession.CaseName = _viewModel.CurrentPatient?.Name ?? "Case";
+
+                PatientManager.Instance.UpdateSessionMetadata(_viewModel.ActiveSession);
+                _metadataCapturedInPicker = true;
 
                 evergineApplication.ViewerScene.ClearAllModels();
                 _roleToKey.Clear();
                 _roleToFilePath.Clear();
 
+                // Apply operative side to viewer
+                evergineApplication.ViewerScene.SetOperativeSide(pickerResult.IsLeftSide);
+
                 // ── Load each assigned file ───────────────────────────────
                 var persistedMeshes = new List<(string Name, string FilePath)>();
-                foreach (var (role, filePath) in assignments)
+                foreach (var kvp in pickerResult.MeshAssignments)
                 {
+                    var role = kvp.Key;
+                    var filePath = kvp.Value;
                     await LoadStlWithRoleAsync(filePath, role);
                     _roleToFilePath[role] = filePath; // saved for Steps 1 & 2
                     persistedMeshes.Add((role.ToString(), filePath));
@@ -246,8 +297,13 @@ namespace Main
         {
             LateralityRowsContainer.Children.Clear();
 
-            bool defaultLeft = _roleToFilePath.Values.Any(p =>
-                Path.GetFileName(p).Contains("_L", StringComparison.OrdinalIgnoreCase));
+            bool defaultLeft = _viewModel.ActiveSession?.Laterality switch
+            {
+                1 => true,
+                2 => false,
+                _ => _roleToFilePath.Values.Any(p =>
+                    Path.GetFileName(p).Contains("_L", StringComparison.OrdinalIgnoreCase))
+            };
 
             _sessionLeftRadio = new RadioButton
             {
@@ -284,7 +340,11 @@ namespace Main
             {
                 _viewModel.ActiveSession.Laterality = IsLeftSide ? 1 : 2;
                 _viewModel.ActiveSession.PreOpOrPostOp = IsPostOp ? 2 : 1;
+                PatientManager.Instance.UpdateSessionMetadata(_viewModel.ActiveSession);
             }
+
+            // Re-apply operative/non-operative materials immediately when side changes.
+            evergineApplication?.ViewerScene?.SetOperativeSide(IsLeftSide);
 
             OnStepCompleted(true);
         }
@@ -297,13 +357,13 @@ namespace Main
             {
                 Content = "Pre-Op",
                 GroupName = "SessionVisitType",
-                IsChecked = true
+                IsChecked = _viewModel.ActiveSession?.PreOpOrPostOp != 2
             };
             _sessionPostOpRadio = new RadioButton
             {
                 Content = "Post-Op",
                 GroupName = "SessionVisitType",
-                IsChecked = false
+                IsChecked = _viewModel.ActiveSession?.PreOpOrPostOp == 2
             };
 
             PrePostOpRowsContainer.Add(new HorizontalStackLayout
@@ -500,14 +560,31 @@ namespace Main
                 return;
             }
 
+            bool confirm = await DisplayAlert("Reset Session", "This will clear all loaded meshes and reset the pipeline to Step 0. Are you sure?", "Yes", "No");
+            if (!confirm) return;
+
             await _viewModel.CancelActiveSessionWork();
             SetLoadingState(false);
             _activeStepTask = null;
             _undoStack.Clear();
             currentStep = 0;
-            AdvanceToStep(0);
+
+            // Clear models and data
+            evergineApplication.ViewerScene.ClearAllModels();
+            PatientManager.Instance.ClearSessionMeshes(_viewModel.ActiveSession);
             PatientManager.Instance.UpdateSessionCurrentStep(_viewModel.ActiveSession, "Not Started");
-            await DisplayAlert("Cancel", "Cancellation requested. Pipeline reset to step 0.", "OK");
+            
+            _roleToKey.Clear();
+            _roleToFilePath.Clear();
+            _selectedMeshRole = null;
+            _selectedMeshModel = null;
+            _metadataCapturedInPicker = false;
+            ClearMeshModelBindings();
+            RefreshMeshManagementPanel();
+            UpdateSelectedMeshDetails(null);
+
+            AdvanceToStep(0);
+            await DisplayAlert("Cancel", "Session has been reset.", "OK");
         }
 
         private async void OnUndoLastStepClicked(object sender, EventArgs e)
@@ -548,6 +625,7 @@ namespace Main
             _roleToFilePath.Clear();
             _selectedMeshRole = null;
             _selectedMeshModel = null;
+            _metadataCapturedInPicker = false;
             PatientManager.Instance.ClearSessionMeshes(_viewModel.ActiveSession);
             PatientManager.Instance.ResetLoadSurfaceProgress(_viewModel.ActiveSession);
             ClearMeshModelBindings();
@@ -599,6 +677,15 @@ namespace Main
             }
 
             Console.WriteLine($"Step {currentStep} completed successfully.");
+            if (currentStep == 0 && _metadataCapturedInPicker)
+            {
+                // Metadata is already captured in the STL picker; keep pipeline state in sync.
+                _undoStack.Push(1);
+                PatientManager.Instance.UpdateSessionCurrentStep(_viewModel.ActiveSession, _pipelineCommands[1].StepName);
+                AdvanceToStep(2);
+                return;
+            }
+
             AdvanceToStep(currentStep + 1);
         }
 
@@ -701,8 +788,11 @@ namespace Main
 
             if (step < 0 || step >= _stepVisibility.Length)
             {
-                Console.WriteLine($"[Viewer] Step {step} out of range — showing all models.");
-                evergineApplication.ViewerScene.ShowOnlyModels(null);
+                Console.WriteLine($"[Viewer] Step {step} out of range — showing all models based on their IsVisible state.");
+                foreach (var mesh in _viewModel.ActiveSession.Meshes)
+                {
+                    evergineApplication.ViewerScene.SetModelVisible(mesh.Name, mesh.IsVisible);
+                }
                 return;
             }
 
@@ -710,23 +800,30 @@ namespace Main
 
             if (rolesForStep == null)
             {
-                // null entry means "show everything loaded"
-                Console.WriteLine($"[Viewer] Step {step} — showing ALL loaded models.");
-                evergineApplication.ViewerScene.ShowOnlyModels(null);
+                // null entry means "show everything loaded" - but still respect their IsVisible property
+                Console.WriteLine($"[Viewer] Step {step} — showing ALL loaded models (respecting IsVisible).");
+                foreach (var mesh in _viewModel.ActiveSession.Meshes)
+                {
+                    evergineApplication.ViewerScene.SetModelVisible(mesh.Name, mesh.IsVisible);
+                }
                 return;
             }
 
             // Resolve role names to the Evergine keys that were registered
             // when each STL was loaded (key == role.ToString()).
             // Roles not yet loaded are silently skipped.
-            var keysToShow = rolesForStep
-                .Where(role => _roleToKey.ContainsKey(role))
-                .Select(role => _roleToKey[role])
-                .ToList();
+            var sessionMeshes = _viewModel.ActiveSession.Meshes.ToDictionary(m => m.Name);
 
-            Console.WriteLine($"[Viewer] Step {step} — showing: [{string.Join(", ", keysToShow)}]");
+            foreach (var kvp in _roleToKey)
+            {
+                var role = kvp.Key;
+                var key = kvp.Value;
+                
+                bool shouldBeVisibleAtThisStep = rolesForStep.Contains(role);
+                bool userWantsVisible = !sessionMeshes.TryGetValue(key, out var mesh) || mesh.IsVisible;
 
-            evergineApplication.ViewerScene.ShowOnlyModels(keysToShow);
+                evergineApplication.ViewerScene.SetModelVisible(key, shouldBeVisibleAtThisStep && userWantsVisible);
+            }
         }
 
         public void ResetPipeline() => AdvanceToStep(0);
@@ -821,7 +918,7 @@ namespace Main
             _selectedMeshRole = role;
             ApplyMeshButtonSelectionState(role);
             UpdateSelectedMeshDetails(role);
-            evergineApplication.ViewerScene.ShowOnlyModels(new[] { key });
+            evergineApplication.ViewerScene.HighlightModel(key);
         }
 
         private void ApplyMeshButtonSelectionState(MeshRole? selectedRole)
@@ -894,7 +991,7 @@ namespace Main
             _selectedMeshRole = null;
             ApplyMeshButtonSelectionState(null);
             UpdateSelectedMeshDetails(null);
-            UpdateViewerVisibility(currentStep);
+            evergineApplication.ViewerScene.HighlightModel(null);
         }
 
         private void LoadSessionMeshesIntoViewer()
@@ -912,6 +1009,10 @@ namespace Main
                 return;
             }
 
+            // Restore operative side visual state
+            bool isLeft = session.Laterality == 1;
+            evergineApplication?.ViewerScene?.SetOperativeSide(isLeft);
+
             HydrateSessionMeshModels();
             foreach (var mesh in session.Meshes)
             {
@@ -920,21 +1021,52 @@ namespace Main
                     continue;
                 }
 
+                string resolvedPath = ResolveMeshFilePath(session, mesh);
+                if (!File.Exists(resolvedPath))
+                {
+                    Console.WriteLine($"[Viewer] Missing mesh file for '{mesh.Name}': {mesh.FilePath}");
+                    continue;
+                }
+
                 _roleToKey[role] = mesh.Name;
-                _roleToFilePath[role] = mesh.FilePath;
+                _roleToFilePath[role] = resolvedPath;
 
                 try
                 {
-                    evergineApplication?.ViewerScene?.AddOrUpdateModel(mesh.Name, mesh.FilePath);
+                    evergineApplication?.ViewerScene?.AddOrUpdateModel(mesh.Name, resolvedPath);
                     evergineApplication?.ViewerScene?.SetModelVisible(mesh.Name, mesh.IsVisible);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[Viewer] Could not load mesh '{mesh.Name}' from '{mesh.FilePath}': {ex.Message}");
+                    Console.WriteLine($"[Viewer] Could not load mesh '{mesh.Name}' from '{resolvedPath}': {ex.Message}");
                 }
             }
 
             AttachMeshModelBindings();
+        }
+
+        private string ResolveMeshFilePath(SessionModel session, MeshModel mesh)
+        {
+            if (File.Exists(mesh.FilePath))
+            {
+                return mesh.FilePath;
+            }
+
+            if (!string.IsNullOrWhiteSpace(session.WorkingFolder))
+            {
+                string candidate = Path.Combine(session.WorkingFolder, Path.GetFileName(mesh.FilePath));
+                if (File.Exists(candidate))
+                {
+                    mesh.FilePath = candidate;
+                    if (mesh.Id > 0)
+                    {
+                        PatientManager.Instance.UpdateMeshPath(mesh);
+                    }
+                    return candidate;
+                }
+            }
+
+            return mesh.FilePath;
         }
 
         private void HydrateSessionMeshModels()
@@ -1035,6 +1167,7 @@ namespace Main
 
             _selectedMeshModel.IsVisible = e.Value;
             ApplyMeshVisibilityToViewer(_selectedMeshModel);
+            PatientManager.Instance.UpdateMeshProperties(_selectedMeshModel);
         }
 
         private async void OnApplyMeshCenterClicked(object sender, EventArgs e)
@@ -1054,6 +1187,7 @@ namespace Main
 
             _selectedMeshModel.Center = new System.Numerics.Vector3(x, y, z);
             ApplyMeshCenterToViewer(_selectedMeshModel);
+            PatientManager.Instance.UpdateMeshProperties(_selectedMeshModel);
         }
 
         private void ApplyMeshVisibilityToViewer(MeshModel mesh)
