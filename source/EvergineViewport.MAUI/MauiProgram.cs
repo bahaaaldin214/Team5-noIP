@@ -26,7 +26,9 @@ namespace Main
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");
                     fonts.AddFont("OpenSans-Semibold.ttf", "OpenSansSemibold");
                 });
+            builder.Services.AddSingleton<PatientListViewModel>();
             builder.Services.AddSingleton<MainViewModel>();
+            builder.Services.AddTransient<WorkflowPage>();
             builder.Services.AddSingleton<MainPage>();
 
 #if DEBUG

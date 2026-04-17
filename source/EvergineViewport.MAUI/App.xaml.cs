@@ -5,9 +5,7 @@ namespace Main
         public App(MainPage mainPage)
         {
             InitializeComponent();
-
-            // Set the startup page
-            MainPage = mainPage;
+            MainPage = new NavigationPage(mainPage);
         }
     }
 }

@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="Main.WorkflowPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    xmlns:evergine="clr-namespace:Main.Evergine">
+    <Grid RowDefinitions="Auto, Auto, *"
+          ColumnDefinitions="Auto, *, Auto">
+        <!--
+        <VerticalStackLayout Grid.Row="0" Grid.Column="0" Padding="10" Spacing="10">
+
+            <Label Text="This is Evergine running within MAUI"
+               FontAttributes="Bold" FontSize="16" />
+
+            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+
+                <Button Text="Browse STL File"
+                    Clicked="OnPickStlClicked"
+                    BackgroundColor="#512BD4"
+                    TextColor="White"/>
+
+                <Label x:Name="SelectedPathLabel"
+                   Text="No file selected"
+                   VerticalOptions="Center"
+                   TextColor="Gray"/>
+
+            </HorizontalStackLayout>
+
+            <HorizontalStackLayout Spacing="10">
+                <Entry x:Name="PathToRemoveEntry" WidthRequest="300" Placeholder="Key/path to remove" />
+                <Button Text="Remove" Clicked="OnRemoveStlClicked" />
+            </HorizontalStackLayout>
+
+        </VerticalStackLayout>
+
+        <Views:NewContent1>
+
+        </Views:NewContent1>
+        -->
+
+        <!-- adding processing buttons (just for prototyping for right now) -->
+
+
+        <ScrollView Grid.Row="0"
+                    Grid.Column="0"
+                    Grid.RowSpan="3">
+
+
+            <VerticalStackLayout Padding="10"
+                             Spacing="10">
+
+                <!-- x:Name gives each button an ID so ShowHideButtons() can
+                     reference it in the buttonNames array in MainPage.xaml.cs -->
+
+                <Button x:Name="PickStl"
+                    Text="Load In Surfaces"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnPickStlClicked"
+                    IsVisible="True" />
+
+                <!-- Step 1 — Laterality + Pre/Post Op (combined, dynamic per-bone rows) -->
+                <VerticalStackLayout x:Name="Laterality"
+                                     IsVisible="True"
+                                     IsEnabled="False"
+                                     Spacing="8"
+                                     Padding="4">
+
+                    <!-- ── Hip Side ── -->
+                    <Label Text="Hip Side"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+
+                    <Label Text="'L_' filename prefix = Left default. Correct any below."
+                           FontSize="11"
+                           TextColor="#888888"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                    <!--
+                        Filled by BuildLateralityRows() in MainPage.xaml.cs when
+                        Step 1 becomes active.
+                    -->
+                    <VerticalStackLayout x:Name="LateralityRowsContainer"
+                                         Spacing="6" />
+
+                    <!-- ── Divider ── -->
+                    <BoxView HeightRequest="1"
+                             BackgroundColor="#CCCCCC"
+                             Margin="0,4,0,4" />
+
+                    <!-- ── Visit Type ── -->
+                    <Label Text="Visit Type"
+                           FontAttributes="Bold"
+                           HorizontalOptions="Center" />
+
+                    <Label Text="Defaults to Pre-Op for all bones. Change any that are Post-Op."
+                           FontSize="11"
+                           TextColor="#888888"
+                           HorizontalOptions="Center"
+                           HorizontalTextAlignment="Center" />
+
+                    <!--
+                        Filled by BuildPrePostOpRows() in MainPage.xaml.cs when
+                        Step 1 becomes active.
+                    -->
+                    <VerticalStackLayout x:Name="PrePostOpRowsContainer"
+                                         Spacing="6" />
+
+                    <!-- ── Single confirm for both sections ── -->
+                    <Button Text="Confirm"
+                            BackgroundColor="MediumSeaGreen"
+                            TextColor="White"
+                            HorizontalOptions="Fill"
+                            Clicked="OnLateralityAndPrePostOpConfirmed" />
+
+                </VerticalStackLayout>
+
+                <Button x:Name="CartProj"
+                    Text="Cartilage Projection"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnCartProjClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+                <Button x:Name="PelvisAlign"
+                    Text="Pelvis Alignment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnPelvisAlignClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+                <Button x:Name="FemurAlign"
+                    Text="Femur Alignment"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnFemurAlignClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+                <Button x:Name="CutPao"
+                    Text="Cut PAO Fragment"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnCutPaoClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+                <Button x:Name="CalcOverexpose"
+                    Text="Calculate Overexposures"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnCalcOverexposeClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+                <Button x:Name="RegionalContact"
+                    Text="Regional Contact Stresses"
+                    BackgroundColor="CornflowerBlue"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnRegionalContactClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+                <Button x:Name="RunDea"
+                    Text="Run DEA"
+                    BackgroundColor="MediumSeaGreen"
+                    TextColor="White"
+                    HorizontalOptions="Fill"
+                    Clicked="OnRunDEAClicked"
+                    IsVisible="True"
+                    IsEnabled="False" />
+
+
+                <!-- Buttons in Matlab GUI:
+
+            ON LEFT SIDE:
+            Choose Directory
+            Generate Isosurfaces
+            Dropdowns:
+                Right/Left
+                Pre/Post-Op
+            Surfaces Models
+            Generate Regional Subchondral Bone
+            Cart Project
+            Cart Smooth
+            Pelvis Alignment
+            Pelvis Alignment With No Superior
+            Femur Alignment
+            Femur Alignment With No Knee
+            Cut PAO Fragment
+            Run DEA
+            Calculate Overexposures
+            Subdivide Acetabular Cartilage
+            Regional Contact Stresses
+            Brute Force Optimization
+            Run DEA PostOp Model 1 (PAO)
+            Run DEA PostOp Model 2 (OCP + PAO)
+
+
+            UPDATING FIGURE (BOTTOM LEFT IN ORIGINAL):
+            Actions On/Off
+            Rotate
+            Pan
+            Zoom
+            Clear Plot Elements
+            Camlight Toggle
+            ISB AP View
+
+
+            TURN ON/OFF BODY PARTS TOGGLE:
+            (all originally their own button)
+            Op Pelvis
+            Op Femur
+            Contra Femur
+            Contra Pelvis
+            Op Pelvis SB
+            Op Femur SB
+            Op Femer SB FemNeck Head
+            Reg Pel Sub Bone
+            Femur Cartilage
+            Femur Cartilage Head Only
+            Pelvis Cartilage
+            PAO Fragment
+
+
+            STATES/STATUS UPDATES:
+            (originally in bottom right corner?)
+            Generated Isosurfaces
+            Generated Regional Subchondral Bone
+            Initial Carilage Projected
+            Cartilage Smoothed
+            Pelvis Aligned
+            Femur Aligned
+            PAO Fragment Made
+            DEA Run
+            Chronic Exposure
+            Subdivide Cartilage
+            Regional Stresses
+            Optimization
+
+
+            REQUIRED INPUTS (basic DEA):
+            AP Spring
+            ML Spring
+            Body Weight
+            Laterality (R/L)
+            OP Cart CT
+            OF Cart CT
+            OP SB CT
+            OF SB CT
+            Femur CT Two Aligned
+            Pelvis CT Two Aligned
+            Working Folder (Path)
+            Case Name
+            Isolated PAO Fragment
+            ?? VW.userdata.neck access (function?)
+
+            -->
+
+                <!-- Add User Control (XAML)?-->
+
+
+
+            </VerticalStackLayout>
+
+        </ScrollView>
+
+        <ScrollView Grid.Row="0"
+                    Grid.Column="2"
+                    Grid.RowSpan="3">
+
+            <VerticalStackLayout Padding="10"
+                                 Spacing="10">
+
+                <!-- for right side buttons/toggles -->
+
+
+            </VerticalStackLayout>
+        </ScrollView>
+
+
+        <!--
+        <Grid Grid.Row="0"
+              Grid.Column="1"
+              Padding="10">
+            <evergine:EvergineView x:Name="evergineView" />
+        </Grid>
+        -->
+
+        <Grid Grid.Row="0"
+              Grid.Column="1"
+              Grid.RowSpan="3"
+              HorizontalOptions="Fill"
+              VerticalOptions="Fill">
+            <evergine:EvergineView x:Name="evergineView"/>
+        </Grid>
+
+
+
+
+    </Grid>
+</ContentPage>
