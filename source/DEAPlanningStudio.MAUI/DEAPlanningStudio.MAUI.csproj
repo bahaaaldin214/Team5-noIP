@@ -11,7 +11,7 @@
 
 		<!-- Display name -->
 		<ApplicationTitle>DEA Planning Studio</ApplicationTitle>
-
+	
 		<!-- App Identifier -->
 		<ApplicationId>com.companyname.MAUI.DEAPlanningStudio</ApplicationId>
 		<ApplicationIdGuid>d62842df-e7e1-4c24-a05d-dea1969b1bd2</ApplicationIdGuid>
@@ -27,6 +27,9 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<ErrorOnDuplicatePublishOutputFiles>false</ErrorOnDuplicatePublishOutputFiles>
 	</PropertyGroup>
+	<ItemGroup>
+		<MauiIcon Include="Resources\AppIcon\icon.png" BaseSize="128,128" />
+	</ItemGroup>
 	<PropertyGroup>
 		<MatlabRuntimePath Condition="$([MSBuild]::IsOSPlatform('windows'))">$(MATLAB_RUNTIME_PATH)</MatlabRuntimePath>
 		<MatlabRuntimePath Condition="$([MSBuild]::IsOSPlatform('osx'))">$(MATLAB_RUNTIME_PATH_MAC)</MatlabRuntimePath>
