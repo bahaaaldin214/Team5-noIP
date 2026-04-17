@@ -49,9 +49,9 @@ function Find-MsixPackage {
     if (-not [string]::IsNullOrWhiteSpace($RootHint)) {
         $searchRoots += $RootHint
     }
-    $searchRoots += (Join-Path $PSScriptRoot "EvergineViewport.MAUI\bin\Release\net9.0-windows10.0.19041.0\win-$Arch\AppPackages")
+    $searchRoots += (Join-Path $PSScriptRoot "DEAPlanningStudio.MAUI\bin\Release\net9.0-windows10.0.19041.0\win-$Arch\AppPackages")
 
-    $searchRoots = $searchRoots | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique
+    $searchRoots = @($searchRoots | Where-Object { -not [string]::IsNullOrWhiteSpace($_) -and (Test-Path -LiteralPath $_ -PathType Container) } | Select-Object -Unique)
     if ($searchRoots.Count -eq 0) {
         throw "No valid package roots found. Build the installer first or pass -PackagePath."
     }
@@ -134,3 +134,4 @@ if (Test-Path -LiteralPath $dependencyDir -PathType Container) {
 Write-Host "[INFO] Installing app package..."
 Add-AppxPackage -Path $msixPath -ForceUpdateFromAnyVersion -ErrorAction Stop
 Write-Host "[SUCCESS] Installation complete."
+

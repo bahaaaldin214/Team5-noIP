@@ -83,6 +83,9 @@ int main() {
 
         TestCreatePatientAndSessionModelConsistency(failures);
         TestCreateSessionRejectsUnknownPatient(failures);
+        std::cout << "[TEST] Model consistency tests completed. \n [BEFORE] RunHipProcessAction" << std::endl;
+        MatlabBridge::Instance().RunHipProcessAction("TestAction", 1);
+        std::cout << "[TEST] RunHipProcessAction executed without crashing. \n [AFTER] RunHipProcessAction" << std::endl;
 
         if (matlabInitialized) {
             std::cout << "[TEST] Running MATLAB bridge integration tests..." << std::endl;

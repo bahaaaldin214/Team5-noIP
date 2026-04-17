@@ -163,6 +163,8 @@ void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
     catch (const mwException& e) {
         throw std::runtime_error(std::string("RunHipProcessAction Failed: ") + e.what());
     }
+#else
+    std::cerr << "[MlCore] WARNING: MATLAB is disabled. RunHipProcessAction ignored." << std::endl;
 #endif
 }
 

@@ -1,8 +1,18 @@
 @echo off
 setlocal
 
+set "MATLAB_MODE=AUTO"
+set "RUN_TESTS=0"
+set "ALL_ARGS=%*"
+for %%A in (%*) do (
+    if /I "%%~A"=="--test" set "RUN_TESTS=1"
+)
+echo %ALL_ARGS% | findstr /I /C:"MATLAB=OFF" /C:"--matlab=off" >nul && set "MATLAB_MODE=OFF"
+echo %ALL_ARGS% | findstr /I /C:"MATLAB=ON" /C:"--matlab=on" >nul && set "MATLAB_MODE=ON"
+
 echo [INFO] Detecting architecture...
 echo [INFO] Architecture detected: %PROCESSOR_ARCHITECTURE%
+echo [INFO] MATLAB_MODE: %MATLAB_MODE%
 
 :: 1. Set the correct architecture for vcvarsall.bat
 set "VCVARS_ARCH=amd64"
@@ -10,6 +20,13 @@ if /I "%PROCESSOR_ARCHITECTURE%"=="x86" set "VCVARS_ARCH=x86"
 if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
     set "VCVARS_ARCH=arm64"
     echo [WARNING] ARM64 detected. MATLAB Runtime is not supported on this architecture.
+    set "MATLAB_MODE=OFF"
+    set MATLAB_FLAG=-DUSE_MATLAB=OFF
+    goto :SkipMatlabCheck
+)
+
+if /I "%MATLAB_MODE%"=="OFF" (
+    echo [INFO] MATLAB support disabled for this build.
     set MATLAB_FLAG=-DUSE_MATLAB=OFF
     goto :SkipMatlabCheck
 )
@@ -28,13 +45,24 @@ if not defined MATLAB_RUNTIME_PATH (
 )
 
 if not defined MATLAB_RUNTIME_PATH (
-    echo [WARNING] MATLAB Runtime not found.
+    if /I "%MATLAB_MODE%"=="ON" (
+        echo [ERROR] MATLAB=ON was requested but MATLAB Runtime was not found.
+        exit /b 1
+    )
+    echo [WARNING] MATLAB Runtime not found. Disabling MATLAB support.
+    set MATLAB_FLAG=-DUSE_MATLAB=OFF
     goto :SkipMatlabCheck
 )
 
 echo [INFO] MATLAB_RUNTIME_PATH is set to: %MATLAB_RUNTIME_PATH%
 if not exist "%MATLAB_RUNTIME_PATH%\mclmcrrt*.dll" (
-    echo [WARNING] MATLAB Runtime DLLs not found at '%MATLAB_RUNTIME_PATH%'.
+    if /I "%MATLAB_MODE%"=="ON" (
+        echo [ERROR] MATLAB=ON was requested but MATLAB Runtime DLLs were not found at '%MATLAB_RUNTIME_PATH%'.
+        exit /b 1
+    )
+    echo [WARNING] MATLAB Runtime DLLs not found at '%MATLAB_RUNTIME_PATH%'. Disabling MATLAB support.
+    set MATLAB_FLAG=-DUSE_MATLAB=OFF
+    goto :SkipMatlabCheck
 )
 
 set "MATLAB_ROOT=%MATLAB_RUNTIME_PATH:\runtime\win64=%"
@@ -46,13 +74,23 @@ setx MATLAB_INCLUDE "%MATLAB_INCLUDE%" >nul
 setx MATLAB_LIB "%MATLAB_LIB%" >nul
 
 if not exist "%MATLAB_INCLUDE%\mclmcrrt.h" (
-    echo [ERROR] Could not find mclmcrrt.h in %MATLAB_INCLUDE%
-    exit /b 1
+    if /I "%MATLAB_MODE%"=="ON" (
+        echo [ERROR] MATLAB=ON was requested but mclmcrrt.h was not found in %MATLAB_INCLUDE%
+        exit /b 1
+    )
+    echo [WARNING] Could not find mclmcrrt.h in %MATLAB_INCLUDE%. Disabling MATLAB support.
+    set MATLAB_FLAG=-DUSE_MATLAB=OFF
+    goto :SkipMatlabCheck
 )
 
 if not exist "%MATLAB_LIB%\mclmcrrt.lib" (
-    echo [ERROR] Could not find mclmcrrt.lib in %MATLAB_LIB%
-    exit /b 1
+    if /I "%MATLAB_MODE%"=="ON" (
+        echo [ERROR] MATLAB=ON was requested but mclmcrrt.lib was not found in %MATLAB_LIB%
+        exit /b 1
+    )
+    echo [WARNING] Could not find mclmcrrt.lib in %MATLAB_LIB%. Disabling MATLAB support.
+    set MATLAB_FLAG=-DUSE_MATLAB=OFF
+    goto :SkipMatlabCheck
 )
 
 :SkipMatlabCheck
@@ -145,7 +183,7 @@ echo [INFO] MATLAB_FLAG: %MATLAB_FLAG%
 
 set "TEST_FLAG="
 set "BUILD_CONFIG=Release"
-if /I "%~1"=="--test" (
+if "%RUN_TESTS%"=="1" (
     echo [INFO] Building tests...
     set "TEST_FLAG=-DBUILD_TESTS=ON"
     set "BUILD_CONFIG=Debug"

@@ -406,6 +406,7 @@ out/
 *.exp
 # we need the compiled dlls for the matlab compilations, so we ignore the rest of the build output but not the compiled dlls
 !/source/MatlabCompilations/**/**
+!/Original code/DLLouts/**/**
 
 # If you generated a Visual Studio project out of CMake, ignore it
 *.vcxproj
