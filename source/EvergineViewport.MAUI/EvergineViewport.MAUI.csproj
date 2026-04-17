@@ -113,6 +113,7 @@
 		<PackageReference Include="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
 		<PackageReference Include="CommunityToolkit.Maui" Version="12.2.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.4" />
 
 		<PackageReference Include="Evergine.HLSLEverywhere" Version="2025.10.21.59" />
 		<PackageReference Include="Evergine.Targets" Version="2025.10.21.59" />

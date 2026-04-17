@@ -70,6 +70,9 @@ namespace EvergineViewport.MAUI.Services
         public static extern int Native_RunHipProcessAction(int sessionId, string action);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+        public static extern int Native_CancelSessionAction(int sessionId);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Native_SetSessionPropertyString(int sessionId, string name, string value);
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]

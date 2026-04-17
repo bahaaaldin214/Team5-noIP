@@ -1,15 +1,12 @@
 using CommunityToolkit.Maui;       // ShowPopupAsync extension method (PopupExtensions)
-using CommunityToolkit.Maui.Views; // Popup base class
 using CommunityToolkit.Maui.Extensions;
-using CommunityToolkit.Maui.Storage;    // FilePicker
+using CommunityToolkit.Maui.Storage;
 using EvergineViewport;
 using EvergineViewport.MAUI.Models;
 using EvergineViewport.MAUI.Services;
 using EvergineViewport.MAUI.ViewModels;
 using EvergineViewport.MAUI.Views;
 using Main.WinUI;
-using SharpGen.Runtime;
-using SharpYaml.Tokens;
 
 namespace Main
 {
@@ -82,20 +79,18 @@ namespace Main
             // 2 - Cartilage projection:        bone + cartilage on operative side
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 3 - Pelvis alignment:            just the pelvis being aligned
+            // 3 - Alignment:                   pelvis and femur alignment
             new[] { MeshRole.PelvisSubchon },
-            // 4 - Femur alignment:             pelvis as reference + femur
+            // 4 - Cut PAO fragment:            pelvis + the fragment being cut
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 5 - Cut PAO fragment:            pelvis + the fragment being cut
+            // 5 - Run DEA:                     full operative side
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon },
-            // 6 - Run DEA:                     full operative side
+            // 6 - Calculate overexposures:     cartilage + fragment
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 7 - Calculate overexposures:     cartilage + fragment
+            // 7 - Regional contact stresses:   show everything
             new[] { MeshRole.PelvisSubchon, MeshRole.FemurSubchon,
                     MeshRole.RegionalSubchon },
-            // 8 - Regional contact stresses:   show everything
-            null,
         };
 
         // ── Pipeline State ───────────────────────────────────────────────
@@ -113,12 +108,11 @@ namespace Main
         //     0     | PickStl         | Load patient surfaces
         //     1     | Laterality      | Choose L/R hip AND Pre/Post-Op
         //     2     | CartProj        | Run cartilage projection
-        //     3     | PelvisAlign     | Align pelvis coordinate system
-        //     4     | FemurAlign      | Align femur coordinate system
-        //     5     | CutPao          | Cut PAO fragment
-        //     6     | RunDea          | Run DEA (shows popup for weight)
-        //     7     | CalcOverexpose  | Calculate overexposures
-        //     8     | RegionalContact | Regional contact stresses
+        //     3     | Alignment       | Run pelvis + femur alignment
+        //     4     | CutPao          | Cut PAO fragment
+        //     5     | RunDea          | Run DEA (shows popup for weight)
+        //     6     | CalcOverexpose  | Calculate overexposures
+        //     7     | RegionalContact | Regional contact stresses
         //
         private View[] pipelineSteps;
         private int currentStep = 0;
@@ -138,8 +132,7 @@ namespace Main
                 PickStl,           // 0 - Load surfaces
                 Laterality,        // 1 - Choose laterality + pre/post op (combined)
                 CartProj,          // 2 - Cartilage projection
-                PelvisAlign,       // 3 - Pelvis alignment
-                FemurAlign,        // 4 - Femur alignment
+                Alignment,         // 3 - Pelvis + Femur alignment
                 CutPao,            // 5 - Cut PAO fragment
                 RunDea,            // 6 - Run DEA
                 CalcOverexpose,    // 7 - Calculate overexposures
@@ -152,6 +145,7 @@ namespace Main
             this.evergineView.Application  = this.evergineApplication;
             _viewModel                     = viewModel;
             BindingContext                 = _viewModel;
+            _viewModel.CurrentPatient      = PatientManager.Instance.ActivePatient;
         }
 
 
@@ -233,8 +227,14 @@ namespace Main
                     _roleToFilePath[role] = filePath; // saved for Steps 1 & 2
                 }
 
-                if (_roleToKey.Count > 0)
-                    OnStepCompleted(true);
+                if (_roleToKey.Count == 0)
+                {
+                    return;
+                }
+
+                await ExecutePipelineStepAsync(
+                    new[] { "GenerateIsosurfaces", "LoadSurfaces" },
+                    "Load Surfaces");
             }
             catch (Exception ex)
             {
@@ -413,7 +413,7 @@ namespace Main
         {
             //all await methods block the main thread, you can launch the loading screen before the next call and close it in the callbacks
             await ExecutePipelineStepAsync(
-                "InitialCartilageProjection",
+                new[] { "InitialCartilageProjection", "CartilageSmoothing" },
                 "Cartilage Projection",
                 onSuccess: r => {
                     Console.WriteLine($"[SUCCESS] Cartilage Projection: {r.Message}");
@@ -424,31 +424,21 @@ namespace Main
                     });
         }
 
-        // Step 4 — Pelvis Alignment
-        private async void OnPelvisAlignClicked(object sender, EventArgs e)
+        // Step 4 — Alignment (Pelvis + Femur)
+        private async void OnAlignmentClicked(object sender, EventArgs e)
         {
             await ExecutePipelineStepAsync(
-                "PelvisAlignment",
-                "Pelvis Alignment",
-                onSuccess: r => Console.WriteLine($"[SUCCESS] Pelvis Alignment: {r.Message}"),
-                onFailure: r => Console.WriteLine($"[FAILURE] Pelvis Alignment: {r.Message}"));
-        }
-
-        // Step 5 — Femur Alignment
-        private async void OnFemurAlignClicked(object sender, EventArgs e)
-        {
-            await ExecutePipelineStepAsync(
-                "FemurAlignment",
-                "Femur Alignment",
-                onSuccess: r => Console.WriteLine($"[SUCCESS] Femur Alignment: {r.Message}"),
-                onFailure: r => Console.WriteLine($"[FAILURE] Femur Alignment: {r.Message}"));
+                new[] { "PelvisAlignment", "FemurAlignment" },
+                "Alignment",
+                onSuccess: r => Console.WriteLine($"[SUCCESS] Alignment: {r.Message}"),
+                onFailure: r => Console.WriteLine($"[FAILURE] Alignment: {r.Message}"));
         }
 
         // Step 6 — Cut PAO Fragment
         private async void OnCutPaoClicked(object sender, EventArgs e)
         {
             await ExecutePipelineStepAsync(
-                "PAO_Cut",
+                new[] { "PAO_Cut" },
                 "Cut PAO Fragment",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Cut PAO Fragment: {r.Message}"),
                 onFailure: r => Console.WriteLine($"[FAILURE] Cut PAO Fragment: {r.Message}"));
@@ -458,7 +448,7 @@ namespace Main
         private async void OnCalcOverexposeClicked(object sender, EventArgs e)
         {
             await ExecutePipelineStepAsync(
-                "OverExposure",
+                new[] { "OverExposure" },
                 "Calculate Overexposures",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Calculate Overexposures: {r.Message}"),
                 onFailure: r => Console.WriteLine($"[FAILURE] Calculate Overexposures: {r.Message}"));
@@ -468,7 +458,7 @@ namespace Main
         private async void OnRegionalContactClicked(object sender, EventArgs e)
         {
             await ExecutePipelineStepAsync(
-                "GenerateRegionalSubchondralBone",
+                new[] { "GenerateRegionalSubchondralBone" },
                 "Regional Contact Stresses",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Regional Contact Stresses: {r.Message}"),
                 onFailure: r => Console.WriteLine($"[FAILURE] Regional Contact Stresses: {r.Message}"));
@@ -485,7 +475,7 @@ namespace Main
             var popup = new VarInputPopup();
             await this.ShowPopupAsync(popup);
 
-            DEAInputModel inputs = popup.InputResult;
+            var inputs = popup.InputResult;
             if (inputs == null) return;
 
             Console.WriteLine($"DEA inputs received:");
@@ -498,10 +488,12 @@ namespace Main
 
             // TODO: replace the Console.WriteLines above with the real call:
             // await PatientManager.Instance.RunDEA(inputs);
+            SetLoadingState(true, "Running DEA...");
             var result = await _viewModel.RunMatlabPipelineWithCallbacks(
                 inputs,
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Run DEA: {r.Message}"),
                 onFailure: r => Console.WriteLine($"[FAILURE] Run DEA: {r.Message}"));
+            SetLoadingState(false);
 
             await ShowResultPopupAsync("Run DEA", result);
             OnStepCompleted(result.Success);
@@ -509,7 +501,7 @@ namespace Main
         }
 
         private async Task ExecutePipelineStepAsync(
-            string action,
+            IReadOnlyList<string> actions,
             string uiStepName,
             Action<PipelineStepResult>? onSuccess = null,
             Action<PipelineStepResult>? onFailure = null)
@@ -517,13 +509,40 @@ namespace Main
             onSuccess ??= r => Console.WriteLine($"[SUCCESS] {uiStepName}: {r.Message}");
             onFailure ??= r => Console.WriteLine($"[FAILURE] {uiStepName}: {r.Message}");
 
-            var result = await _viewModel.RunActionWithCallbacks(
-                action,
+            SetLoadingState(true, $"Running {uiStepName}...");
+            var result = await _viewModel.RunActionGroupWithCallbacks(
+                uiStepName,
+                actions,
                 onSuccess: onSuccess,
                 onFailure: onFailure);
+            SetLoadingState(false);
 
             await ShowResultPopupAsync(uiStepName, result);
             OnStepCompleted(result.Success);
+        }
+
+        private async void OnBackToPatientsClicked(object sender, EventArgs e)
+        {
+            await Navigation.PopAsync();
+        }
+
+        private async void OnCancelCurrentProcessClicked(object sender, EventArgs e)
+        {
+            if (_viewModel.ActiveSession == null)
+            {
+                await DisplayAlert("Cancel", "No active session is running.", "OK");
+                return;
+            }
+
+            await _viewModel.CancelActiveSessionWork();
+            SetLoadingState(false);
+            await DisplayAlert("Cancel", "Cancellation requested. Native cleanup was triggered.", "OK");
+        }
+
+        private void SetLoadingState(bool isLoading, string message = "Processing...")
+        {
+            ButtonsLoadingOverlay.IsVisible = isLoading;
+            LoadingMessageLabel.Text = message;
         }
 
         private async Task ShowResultPopupAsync(string stepName, PipelineStepResult result)

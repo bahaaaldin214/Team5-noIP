@@ -18,7 +18,7 @@ namespace EvergineViewport.MAUI.Models
         private Matrix4x4 transform = Matrix4x4.Identity;
     }
 
-    public class SessionModel : ObservableObject
+    public partial class SessionModel : ObservableObject
     {
         public int Id { get; set; }
         public string Name { get; set; } // e.g., "Pre-Op"
@@ -32,9 +32,12 @@ namespace EvergineViewport.MAUI.Models
 
         // DEA Configuration
         public DEAInputModel DEAInput { get; set; } = new();
+
+        [ObservableProperty]
+        private string currentStep = "Not Started";
     }
 
-    public class PatientModel : ObservableObject
+    public partial class PatientModel : ObservableObject
     {
         public int Id { get; set; }
         public string Name { get; set; }
@@ -44,4 +47,7 @@ namespace EvergineViewport.MAUI.Models
         // as it is a patient characteristic, not a session/algorithm parameter.
 
         public ObservableCollection<SessionModel> Sessions { get; set; } = new(); //pre op, post op, threads if we get to it. Although in one of the meeting we found out that realistically only one session per patient would be ran 
+
+        [ObservableProperty]
+        private string currentStep = "Not Started";
     }}

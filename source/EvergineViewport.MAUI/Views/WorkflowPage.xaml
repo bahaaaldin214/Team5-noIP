@@ -41,18 +41,27 @@
         <!-- adding processing buttons (just for prototyping for right now) -->
 
 
-        <ScrollView Grid.Row="0"
-                    Grid.Column="0"
-                    Grid.RowSpan="3">
+        <Grid Grid.Row="0"
+              Grid.Column="0"
+              Grid.RowSpan="3">
+            <ScrollView>
+                <VerticalStackLayout Padding="10"
+                                 Spacing="10">
 
+                    <Button Text="Back to Patients"
+                            BackgroundColor="#6c757d"
+                            TextColor="White"
+                            Clicked="OnBackToPatientsClicked" />
 
-            <VerticalStackLayout Padding="10"
-                             Spacing="10">
+                    <Button Text="Cancel Current Process"
+                            BackgroundColor="#c0392b"
+                            TextColor="White"
+                            Clicked="OnCancelCurrentProcessClicked" />
 
-                <!-- x:Name gives each button an ID so ShowHideButtons() can
-                     reference it in the buttonNames array in MainPage.xaml.cs -->
+                    <!-- x:Name gives each button an ID so ShowHideButtons() can
+                         reference it in the buttonNames array in MainPage.xaml.cs -->
 
-                <Button x:Name="PickStl"
+                    <Button x:Name="PickStl"
                     Text="Load In Surfaces"
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
@@ -126,21 +135,12 @@
                     IsVisible="True"
                     IsEnabled="False" />
 
-                <Button x:Name="PelvisAlign"
-                    Text="Pelvis Alignment"
+                    <Button x:Name="Alignment"
+                    Text="Alignment (Pelvis + Femur)"
                     BackgroundColor="CornflowerBlue"
                     TextColor="White"
                     HorizontalOptions="Fill"
-                    Clicked="OnPelvisAlignClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-                <Button x:Name="FemurAlign"
-                    Text="Femur Alignment"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnFemurAlignClicked"
+                    Clicked="OnAlignmentClicked"
                     IsVisible="True"
                     IsEnabled="False" />
 
@@ -271,9 +271,27 @@
 
 
 
-            </VerticalStackLayout>
+                </VerticalStackLayout>
+            </ScrollView>
 
-        </ScrollView>
+            <Grid x:Name="ButtonsLoadingOverlay"
+                  IsVisible="False"
+                  BackgroundColor="#66000000">
+                <Frame HorizontalOptions="Center"
+                       VerticalOptions="Center"
+                       CornerRadius="10"
+                       Padding="16"
+                       BackgroundColor="White">
+                    <VerticalStackLayout Spacing="10">
+                        <ActivityIndicator IsRunning="True"
+                                           Color="CornflowerBlue" />
+                        <Label x:Name="LoadingMessageLabel"
+                               Text="Processing..."
+                               HorizontalTextAlignment="Center" />
+                    </VerticalStackLayout>
+                </Frame>
+            </Grid>
+        </Grid>
 
         <ScrollView Grid.Row="0"
                     Grid.Column="2"

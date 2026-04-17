@@ -182,3 +182,12 @@ void MatlabBridge::SetSessionProperty(int sessionId, const char* name, double va
     }
 #endif
 }
+
+void MatlabBridge::CancelSession(int sessionId)
+{
+    std::lock_guard<std::mutex> lock(_mtx);
+#ifdef USE_MATLAB
+    sessionDataModels.erase(sessionId);
+    std::cout << "[MlCore] Cancellation requested for session " << sessionId << std::endl;
+#endif
+}

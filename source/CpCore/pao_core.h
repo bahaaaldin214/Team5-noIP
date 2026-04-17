@@ -55,6 +55,7 @@ CP_API void Native_UpdateTransform(int meshId, float* matrixArray);
 CP_API int Native_InitializeSession(SessionData data);
 CP_API int Native_UpdateSession(SessionData data);
 CP_API int Native_RunHipProcessAction(int sessionId, const char* action);
+CP_API int Native_CancelSessionAction(int sessionId);
 
 // Generic Property API
 CP_API void Native_SetSessionPropertyString(int sessionId, const char* name, const char* value);

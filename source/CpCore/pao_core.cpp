@@ -122,6 +122,19 @@ int Native_RunHipProcessAction(int sessionId, const char* action) {
     }
 }
 
+int Native_CancelSessionAction(int sessionId) {
+    try {
+        MatlabBridge::Instance().CancelSession(sessionId);
+        return 0;
+    } catch (const std::exception& ex) {
+        std::cerr << "[CpCore] Native_CancelSessionAction failed: " << ex.what() << std::endl;
+        return -1;
+    } catch (...) {
+        std::cerr << "[CpCore] Native_CancelSessionAction failed: unknown exception" << std::endl;
+        return -1;
+    }
+}
+
 void Native_SetSessionPropertyString(int sessionId, const char* name, const char* value) {
     MatlabBridge::Instance().SetSessionProperty(sessionId, name, value);
 }

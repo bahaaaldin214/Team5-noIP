@@ -30,6 +30,7 @@ public:
     // Pipeline Methods
     void RunHipProcessAction(const char* action, int sessionId);
     void InitializeSession(int sessionId, const char* workingFolder, const char* caseName, int laterality, int preOpPostOp);
+    void CancelSession(int sessionId);
     
     // Generic property setting for a session
     void SetSessionProperty(int sessionId, const char* name, const char* value);
