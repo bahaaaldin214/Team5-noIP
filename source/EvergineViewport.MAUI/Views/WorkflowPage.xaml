@@ -3,276 +3,143 @@
     x:Class="Main.WorkflowPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    xmlns:evergine="clr-namespace:Main.Evergine">
-    <Grid RowDefinitions="Auto, Auto, *"
-          ColumnDefinitions="Auto, *, Auto">
-        <!--
-        <VerticalStackLayout Grid.Row="0" Grid.Column="0" Padding="10" Spacing="10">
+    xmlns:evergine="clr-namespace:Main.Evergine"
+    BackgroundColor="{AppThemeBinding Light=#F4F7FB, Dark=#121212}">
+    <ContentPage.Resources>
+        <Style x:Key="SidebarActionButton" TargetType="Button">
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="12,10" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="HorizontalOptions" Value="Fill" />
+        </Style>
+        <Style x:Key="IconControlButton" TargetType="Button">
+            <Setter Property="WidthRequest" Value="44" />
+            <Setter Property="HeightRequest" Value="44" />
+            <Setter Property="FontSize" Value="20" />
+            <Setter Property="CornerRadius" Value="22" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="TextColor" Value="White" />
+            <Setter Property="FontAttributes" Value="Bold" />
+        </Style>
+    </ContentPage.Resources>
 
-            <Label Text="This is Evergine running within MAUI"
-               FontAttributes="Bold" FontSize="16" />
+    <Grid RowDefinitions="*" ColumnDefinitions="310,*,320" ColumnSpacing="10" Padding="10">
+        <Grid Grid.Column="0">
+            <Frame CornerRadius="12" Padding="10" HasShadow="True"
+                   BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+                   BorderColor="{AppThemeBinding Light=#D0D7E2, Dark=#333333}">
+                <ScrollView>
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Workflow" FontAttributes="Bold" FontSize="20"
+                               TextColor="{AppThemeBinding Light=#1E2A38, Dark=#F3F4F6}" />
 
-            <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                        <Grid ColumnDefinitions="Auto,Auto,Auto"
+                              ColumnSpacing="10"
+                              HorizontalOptions="Center">
+                            <Button Grid.Column="0"
+                                    Text="⬅"
+                                    Style="{StaticResource IconControlButton}"
+                                    BackgroundColor="#6C7A89"
+                                    Clicked="OnBackToPatientsClicked" />
+                            <Button Grid.Column="1"
+                                    Text="↶"
+                                    Style="{StaticResource IconControlButton}"
+                                    BackgroundColor="#F39C12"
+                                    Clicked="OnUndoLastStepClicked" />
+                            <Button Grid.Column="2"
+                                    Text="✖"
+                                    Style="{StaticResource IconControlButton}"
+                                    BackgroundColor="#C0392B"
+                                    Clicked="OnCancelCurrentProcessClicked" />
+                        </Grid>
 
-                <Button Text="Browse STL File"
-                    Clicked="OnPickStlClicked"
-                    BackgroundColor="#512BD4"
-                    TextColor="White"/>
+                        <BoxView HeightRequest="1"
+                                 BackgroundColor="{AppThemeBinding Light=#E5EAF0, Dark=#2A2A2A}"
+                                 Margin="0,4" />
 
-                <Label x:Name="SelectedPathLabel"
-                   Text="No file selected"
-                   VerticalOptions="Center"
-                   TextColor="Gray"/>
+                        <Button x:Name="PickStl"
+                                Text="1. Load In Surfaces"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#2D6CDF"
+                                Clicked="OnPickStlClicked" />
 
-            </HorizontalStackLayout>
+                        <VerticalStackLayout x:Name="Laterality"
+                                             IsEnabled="False"
+                                             Opacity="0.45"
+                                             Spacing="8"
+                                             Padding="8"
+                                             BackgroundColor="{AppThemeBinding Light=#F8FAFD, Dark=#202020}">
+                            <Label Text="2. Confirm Session Metadata"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#1E2A38, Dark=#F3F4F6}"
+                                   HorizontalOptions="Center" />
+                            <Label Text="Set once for laterality and visit type."
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light=#778899, Dark=#94A3B8}"
+                                   HorizontalOptions="Center"
+                                   HorizontalTextAlignment="Center" />
+                            <VerticalStackLayout x:Name="LateralityRowsContainer" Spacing="6" />
+                            <BoxView HeightRequest="1"
+                                     BackgroundColor="{AppThemeBinding Light=#D8E0EA, Dark=#2E2E2E}"
+                                     Margin="0,4" />
+                            <VerticalStackLayout x:Name="PrePostOpRowsContainer" Spacing="6" />
+                            <Button Text="Confirm"
+                                    Style="{StaticResource SidebarActionButton}"
+                                    BackgroundColor="#16A085"
+                                    Clicked="OnLateralityAndPrePostOpConfirmed" />
+                        </VerticalStackLayout>
 
-            <HorizontalStackLayout Spacing="10">
-                <Entry x:Name="PathToRemoveEntry" WidthRequest="300" Placeholder="Key/path to remove" />
-                <Button Text="Remove" Clicked="OnRemoveStlClicked" />
-            </HorizontalStackLayout>
+                        <Button x:Name="CartProj"
+                                Text="3. Cartilage Projection"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#16A085"
+                                Clicked="OnCartProjClicked"
+                                IsEnabled="False"
+                                Opacity="0.45" />
 
-        </VerticalStackLayout>
+                        <Button x:Name="Alignment"
+                                Text="4. Alignment (Pelvis + Femur)"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#2D6CDF"
+                                Clicked="OnAlignmentClicked"
+                                IsEnabled="False"
+                                Opacity="0.45" />
 
-        <Views:NewContent1>
+                        <Button x:Name="CutPao"
+                                Text="5. Cut PAO Fragment"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#16A085"
+                                Clicked="OnCutPaoClicked"
+                                IsEnabled="False"
+                                Opacity="0.45" />
 
-        </Views:NewContent1>
-        -->
+                        <Button x:Name="RunDea"
+                                Text="6. Run DEA"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#2D6CDF"
+                                Clicked="OnRunDEAClicked"
+                                IsEnabled="False"
+                                Opacity="0.45" />
 
-        <!-- adding processing buttons (just for prototyping for right now) -->
+                        <Button x:Name="CalcOverexpose"
+                                Text="7. Calculate Overexposures"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#16A085"
+                                Clicked="OnCalcOverexposeClicked"
+                                IsEnabled="False"
+                                Opacity="0.45" />
 
-
-        <Grid Grid.Row="0"
-              Grid.Column="0"
-              Grid.RowSpan="3">
-            <ScrollView>
-                <VerticalStackLayout Padding="10"
-                                 Spacing="10">
-
-                    <Button Text="Back to Patients"
-                            BackgroundColor="#6c757d"
-                            TextColor="White"
-                            Clicked="OnBackToPatientsClicked" />
-
-                    <Button Text="Cancel Current Process"
-                            BackgroundColor="#c0392b"
-                            TextColor="White"
-                            Clicked="OnCancelCurrentProcessClicked" />
-
-                    <!-- x:Name gives each button an ID so ShowHideButtons() can
-                         reference it in the buttonNames array in MainPage.xaml.cs -->
-
-                    <Button x:Name="PickStl"
-                    Text="Load In Surfaces"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnPickStlClicked"
-                    IsVisible="True" />
-
-                <!-- Step 1 — Laterality + Pre/Post Op (combined, dynamic per-bone rows) -->
-                <VerticalStackLayout x:Name="Laterality"
-                                     IsVisible="True"
-                                     IsEnabled="False"
-                                     Spacing="8"
-                                     Padding="4">
-
-                    <!-- ── Hip Side ── -->
-                    <Label Text="Hip Side"
-                           FontAttributes="Bold"
-                           HorizontalOptions="Center" />
-
-                    <Label Text="'L_' filename prefix = Left default. Correct any below."
-                           FontSize="11"
-                           TextColor="#888888"
-                           HorizontalOptions="Center"
-                           HorizontalTextAlignment="Center" />
-
-                    <!--
-                        Filled by BuildLateralityRows() in MainPage.xaml.cs when
-                        Step 1 becomes active.
-                    -->
-                    <VerticalStackLayout x:Name="LateralityRowsContainer"
-                                         Spacing="6" />
-
-                    <!-- ── Divider ── -->
-                    <BoxView HeightRequest="1"
-                             BackgroundColor="#CCCCCC"
-                             Margin="0,4,0,4" />
-
-                    <!-- ── Visit Type ── -->
-                    <Label Text="Visit Type"
-                           FontAttributes="Bold"
-                           HorizontalOptions="Center" />
-
-                    <Label Text="Defaults to Pre-Op for all bones. Change any that are Post-Op."
-                           FontSize="11"
-                           TextColor="#888888"
-                           HorizontalOptions="Center"
-                           HorizontalTextAlignment="Center" />
-
-                    <!--
-                        Filled by BuildPrePostOpRows() in MainPage.xaml.cs when
-                        Step 1 becomes active.
-                    -->
-                    <VerticalStackLayout x:Name="PrePostOpRowsContainer"
-                                         Spacing="6" />
-
-                    <!-- ── Single confirm for both sections ── -->
-                    <Button Text="Confirm"
-                            BackgroundColor="MediumSeaGreen"
-                            TextColor="White"
-                            HorizontalOptions="Fill"
-                            Clicked="OnLateralityAndPrePostOpConfirmed" />
-
-                </VerticalStackLayout>
-
-                <Button x:Name="CartProj"
-                    Text="Cartilage Projection"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnCartProjClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-                    <Button x:Name="Alignment"
-                    Text="Alignment (Pelvis + Femur)"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnAlignmentClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-                <Button x:Name="CutPao"
-                    Text="Cut PAO Fragment"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnCutPaoClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-                <Button x:Name="CalcOverexpose"
-                    Text="Calculate Overexposures"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnCalcOverexposeClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-                <Button x:Name="RegionalContact"
-                    Text="Regional Contact Stresses"
-                    BackgroundColor="CornflowerBlue"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnRegionalContactClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-                <Button x:Name="RunDea"
-                    Text="Run DEA"
-                    BackgroundColor="MediumSeaGreen"
-                    TextColor="White"
-                    HorizontalOptions="Fill"
-                    Clicked="OnRunDEAClicked"
-                    IsVisible="True"
-                    IsEnabled="False" />
-
-
-                <!-- Buttons in Matlab GUI:
-
-            ON LEFT SIDE:
-            Choose Directory
-            Generate Isosurfaces
-            Dropdowns:
-                Right/Left
-                Pre/Post-Op
-            Surfaces Models
-            Generate Regional Subchondral Bone
-            Cart Project
-            Cart Smooth
-            Pelvis Alignment
-            Pelvis Alignment With No Superior
-            Femur Alignment
-            Femur Alignment With No Knee
-            Cut PAO Fragment
-            Run DEA
-            Calculate Overexposures
-            Subdivide Acetabular Cartilage
-            Regional Contact Stresses
-            Brute Force Optimization
-            Run DEA PostOp Model 1 (PAO)
-            Run DEA PostOp Model 2 (OCP + PAO)
-
-
-            UPDATING FIGURE (BOTTOM LEFT IN ORIGINAL):
-            Actions On/Off
-            Rotate
-            Pan
-            Zoom
-            Clear Plot Elements
-            Camlight Toggle
-            ISB AP View
-
-
-            TURN ON/OFF BODY PARTS TOGGLE:
-            (all originally their own button)
-            Op Pelvis
-            Op Femur
-            Contra Femur
-            Contra Pelvis
-            Op Pelvis SB
-            Op Femur SB
-            Op Femer SB FemNeck Head
-            Reg Pel Sub Bone
-            Femur Cartilage
-            Femur Cartilage Head Only
-            Pelvis Cartilage
-            PAO Fragment
-
-
-            STATES/STATUS UPDATES:
-            (originally in bottom right corner?)
-            Generated Isosurfaces
-            Generated Regional Subchondral Bone
-            Initial Carilage Projected
-            Cartilage Smoothed
-            Pelvis Aligned
-            Femur Aligned
-            PAO Fragment Made
-            DEA Run
-            Chronic Exposure
-            Subdivide Cartilage
-            Regional Stresses
-            Optimization
-
-
-            REQUIRED INPUTS (basic DEA):
-            AP Spring
-            ML Spring
-            Body Weight
-            Laterality (R/L)
-            OP Cart CT
-            OF Cart CT
-            OP SB CT
-            OF SB CT
-            Femur CT Two Aligned
-            Pelvis CT Two Aligned
-            Working Folder (Path)
-            Case Name
-            Isolated PAO Fragment
-            ?? VW.userdata.neck access (function?)
-
-            -->
-
-                <!-- Add User Control (XAML)?-->
-
-
-
-                </VerticalStackLayout>
-            </ScrollView>
+                        <Button x:Name="RegionalContact"
+                                Text="8. Regional Contact Stresses"
+                                Style="{StaticResource SidebarActionButton}"
+                                BackgroundColor="#2D6CDF"
+                                Clicked="OnRegionalContactClicked"
+                                IsEnabled="False"
+                                Opacity="0.45" />
+                    </VerticalStackLayout>
+                </ScrollView>
+            </Frame>
 
             <Grid x:Name="ButtonsLoadingOverlay"
                   IsVisible="False"
@@ -281,10 +148,9 @@
                        VerticalOptions="Center"
                        CornerRadius="10"
                        Padding="16"
-                       BackgroundColor="White">
+                       BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}">
                     <VerticalStackLayout Spacing="10">
-                        <ActivityIndicator IsRunning="True"
-                                           Color="CornflowerBlue" />
+                        <ActivityIndicator IsRunning="True" Color="#2D6CDF" />
                         <Label x:Name="LoadingMessageLabel"
                                Text="Processing..."
                                HorizontalTextAlignment="Center" />
@@ -293,38 +159,91 @@
             </Grid>
         </Grid>
 
-        <ScrollView Grid.Row="0"
-                    Grid.Column="2"
-                    Grid.RowSpan="3">
-
-            <VerticalStackLayout Padding="10"
-                                 Spacing="10">
-
-                <!-- for right side buttons/toggles -->
-
-
-            </VerticalStackLayout>
-        </ScrollView>
-
-
-        <!--
-        <Grid Grid.Row="0"
-              Grid.Column="1"
-              Padding="10">
+        <Grid Grid.Column="1" HorizontalOptions="Fill" VerticalOptions="Fill">
             <evergine:EvergineView x:Name="evergineView" />
         </Grid>
-        -->
 
-        <Grid Grid.Row="0"
-              Grid.Column="1"
-              Grid.RowSpan="3"
-              HorizontalOptions="Fill"
-              VerticalOptions="Fill">
-            <evergine:EvergineView x:Name="evergineView"/>
-        </Grid>
+        <Frame Grid.Column="2" CornerRadius="12" Padding="10" HasShadow="True"
+               BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+               BorderColor="{AppThemeBinding Light=#D0D7E2, Dark=#333333}">
+            <Grid RowDefinitions="Auto,*,Auto,*" RowSpacing="8">
+                <Label Grid.Row="0" Text="STL Manager" FontAttributes="Bold" FontSize="18"
+                       TextColor="{AppThemeBinding Light=#1E2A38, Dark=#F3F4F6}" />
 
+                <Frame Grid.Row="1" CornerRadius="10" Padding="8"
+                       BackgroundColor="{AppThemeBinding Light=#F8FAFD, Dark=#202020}">
+                    <Grid RowDefinitions="Auto,*" RowSpacing="8">
+                        <HorizontalStackLayout>
+                            <Label Text="Loaded Meshes" FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light=#2C3E50, Dark=#E2E8F0}"
+                                   HorizontalOptions="StartAndExpand" />
+                            <Button Text="Clear Mesh Focus"
+                                    Clicked="OnClearMeshHighlightClicked"
+                                    FontSize="12"
+                                    Padding="10,6"
+                                    CornerRadius="8"
+                                    BackgroundColor="{AppThemeBinding Light=#E3EAF4, Dark=#334155}"
+                                    TextColor="{AppThemeBinding Light=#2C3E50, Dark=#E2E8F0}" />
+                        </HorizontalStackLayout>
+                        <ScrollView Grid.Row="1">
+                            <VerticalStackLayout x:Name="MeshButtonsStack" Spacing="8" />
+                        </ScrollView>
+                    </Grid>
+                </Frame>
 
+                <Label Grid.Row="2" Text="Selected Mesh Properties" FontAttributes="Bold" FontSize="14"
+                       TextColor="{AppThemeBinding Light=#1E2A38, Dark=#F3F4F6}" />
+                <Frame Grid.Row="3" CornerRadius="10" Padding="10"
+                        BackgroundColor="{AppThemeBinding Light=#F8FAFD, Dark=#202020}">
+                    <ScrollView>
 
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="Mesh Role" FontAttributes="Bold"
+                                TextColor="{AppThemeBinding Light=#2C3E50, Dark=#E2E8F0}" />
+                            <Label x:Name="SelectedMeshRoleLabel" Text="None"
+                                TextColor="{AppThemeBinding Light=#455A70, Dark=#CBD5E1}" />
+                            <Label Text="Loaded Path" FontAttributes="Bold"
+                                TextColor="{AppThemeBinding Light=#2C3E50, Dark=#E2E8F0}" />
+                            <Label x:Name="SelectedMeshPathLabel" Text="No mesh selected."
+                                TextColor="{AppThemeBinding Light=#455A70, Dark=#CBD5E1}"
+                                LineBreakMode="CharacterWrap" />
 
+                            <Label Text="Is Visible" FontAttributes="Bold"
+                                TextColor="{AppThemeBinding Light=#2C3E50, Dark=#E2E8F0}" />
+                            <Switch x:Name="SelectedMeshVisibleSwitch"
+                                    IsEnabled="False"
+                                    Toggled="OnSelectedMeshVisibilityToggled" />
+
+                            <Label Text="Center (X, Y, Z)" FontAttributes="Bold"
+                                TextColor="{AppThemeBinding Light=#2C3E50, Dark=#E2E8F0}" />
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="6">
+                                <Entry x:Name="CenterXEntry"
+                                    Grid.Column="0"
+                                    Placeholder="X"
+                                    Keyboard="Numeric"
+                                    IsEnabled="False" />
+                                <Entry x:Name="CenterYEntry"
+                                    Grid.Column="1"
+                                    Placeholder="Y"
+                                    Keyboard="Numeric"
+                                    IsEnabled="False" />
+                                <Entry x:Name="CenterZEntry"
+                                    Grid.Column="2"
+                                    Placeholder="Z"
+                                    Keyboard="Numeric"
+                                    IsEnabled="False" />
+                            </Grid>
+                            <Button x:Name="ApplyCenterButton"
+                                    Text="Apply Center"
+                                    IsEnabled="False"
+                                    Clicked="OnApplyMeshCenterClicked"
+                                    BackgroundColor="{AppThemeBinding Light=#2D6CDF, Dark=#3B82F6}"
+                                    TextColor="White" />
+                        </VerticalStackLayout>
+                    </ScrollView>
+                </Frame>
+
+            </Grid>
+        </Frame>
     </Grid>
 </ContentPage>

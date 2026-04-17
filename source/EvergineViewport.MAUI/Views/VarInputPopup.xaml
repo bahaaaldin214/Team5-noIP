@@ -51,6 +51,8 @@
                      Placeholder="e.g.  70"
                      Keyboard="Numeric"
                      BackgroundColor="#F4F4F4"
+                     TextColor="#222222"
+                     PlaceholderColor="#777777"
                      ClearButtonVisibility="WhileEditing" />
 
                 </VerticalStackLayout>
@@ -118,7 +120,9 @@
                          x:Name="APSpringEntry"
                          Placeholder="5000"
                          Keyboard="Numeric"
-                         BackgroundColor="White" />
+                         BackgroundColor="White"
+                         TextColor="#222222"
+                         PlaceholderColor="#777777" />
                     </VerticalStackLayout>
 
                     <!-- ── ML Spring ───────────────────── -->
@@ -135,7 +139,9 @@
                          x:Name="MLSpringEntry"
                          Placeholder="5000"
                          Keyboard="Numeric"
-                         BackgroundColor="White" />
+                         BackgroundColor="White"
+                         TextColor="#222222"
+                         PlaceholderColor="#777777" />
                     </VerticalStackLayout>
 
                     <!-- ── Solver Tolerance ────────────── -->
@@ -152,7 +158,9 @@
                          x:Name="ToleranceEntry"
                          Placeholder="0.000001"
                          Keyboard="Numeric"
-                         BackgroundColor="White" />
+                         BackgroundColor="White"
+                         TextColor="#222222"
+                         PlaceholderColor="#777777" />
                     </VerticalStackLayout>
 
                     <!-- ── Max Iterations ──────────────── -->
@@ -169,7 +177,9 @@
                          x:Name="IterationsEntry"
                          Placeholder="100"
                          Keyboard="Numeric"
-                         BackgroundColor="White" />
+                         BackgroundColor="White"
+                         TextColor="#222222"
+                         PlaceholderColor="#777777" />
                     </VerticalStackLayout>
 
                     <!-- ── Gait Loading Parameters ──────── -->
@@ -184,8 +194,10 @@
                          TextColor="#AAAAAA" />
                         <Picker
                          x:Name="GaitParamsPicker"
-                         Title="Select dataset"
-                         BackgroundColor="White">
+                          Title="Select dataset"
+                         BackgroundColor="White"
+                         TextColor="#222222"
+                         TitleColor="#777777">
                             <Picker.ItemsSource>
                                 <x:Array Type="{x:Type x:String}">
                                     <x:String>Bergmann</x:String>

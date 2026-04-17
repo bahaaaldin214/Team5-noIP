@@ -10,7 +10,9 @@ using Evergine.Framework.Services;
 using Evergine.Mathematics;
 using EvergineViewport.Behaviors;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices; // for Unsafe.SizeOf
 
@@ -20,6 +22,7 @@ namespace EvergineViewport
     {
         // key = some model id (path or logical name)
         private readonly Dictionary<string, Entity> _models = new();
+        private readonly ConcurrentQueue<Action> _pendingSceneActions = new();
         private OrbitCameraBehavior _orbit;
 
         // --- THE FIX: Shared Reference Coordinates ---
@@ -36,9 +39,96 @@ namespace EvergineViewport
             this.Managers.EntityManager.Add(cameraEntity);
         }
 
+        protected override void Update(TimeSpan gameTime)
+        {
+            while (_pendingSceneActions.TryDequeue(out var action))
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[HipViewerScene] queued action failed: {ex.Message}");
+                }
+            }
+
+            base.Update(gameTime);
+        }
+
         // PUBLIC API: called from MAUI / background logic
         public void AddOrUpdateModel(string key, string stlPath)
         {
+            EnqueueSceneAction(() => AddOrUpdateModelCore(key, stlPath));
+        }
+
+        public void RemoveModel(string key)
+        {
+            EnqueueSceneAction(() => RemoveModelCore(key));
+        }
+
+        public void ClearAllModels()
+        {
+            EnqueueSceneAction(() =>
+            {
+                foreach (var key in _models.Keys.ToList())
+                {
+                    RemoveModelCore(key);
+                }
+
+                _globalCenter = null;
+                _globalScale = 1.0f;
+            });
+        }
+
+        public void ReloadModel(string key, string stlPath)
+        {
+            EnqueueSceneAction(() => AddOrUpdateModelCore(key, stlPath));
+        }
+
+        public void SetModelVisible(string key, bool visible)
+        {
+            EnqueueSceneAction(() =>
+            {
+                if (_models.TryGetValue(key, out var entity))
+                {
+                    entity.IsEnabled = visible;
+                }
+            });
+        }
+
+        public void SetModelCenter(string key, Vector3 center)
+        {
+            EnqueueSceneAction(() =>
+            {
+                if (!_models.TryGetValue(key, out var entity))
+                {
+                    return;
+                }
+
+                var transform = entity.FindComponent<Transform3D>() ?? entity.FindComponentInChildren<Transform3D>();
+                if (transform != null)
+                {
+                    transform.Position = center;
+                }
+            });
+        }
+
+        public void ShowOnlyModels(IEnumerable<string> keysToShow)
+        {
+            var keysSnapshot = keysToShow?.ToList();
+            EnqueueSceneAction(() => ShowOnlyModelsCore(keysSnapshot));
+        }
+
+        private void EnqueueSceneAction(Action action)
+        {
+            _pendingSceneActions.Enqueue(action);
+        }
+
+        private void AddOrUpdateModelCore(string key, string stlPath)
+        {
+            RemoveModelCore(key);
+
             var stl = StlLoader.LoadBinary(stlPath);
 
             // Lock in the coordinate system based on the very first STL loaded
@@ -89,7 +179,7 @@ namespace EvergineViewport
             _models[key] = meshEntity;
         }
 
-        public void RemoveModel(string key)
+        private void RemoveModelCore(string key)
         {
             if (_models.TryGetValue(key, out var entity))
             {
@@ -98,18 +188,7 @@ namespace EvergineViewport
             }
         }
 
-        public void ReloadModel(string key, string stlPath)
-        {
-            AddOrUpdateModel(key, stlPath);
-        }
-
-        public void SetModelVisible(string key, bool visible)
-        {
-            if (_models.TryGetValue(key, out var entity))
-                entity.IsEnabled = visible;
-        }
-
-        public void ShowOnlyModels(IEnumerable<string> keysToShow)
+        private void ShowOnlyModelsCore(IEnumerable<string> keysToShow)
         {
             if (keysToShow == null)
             {

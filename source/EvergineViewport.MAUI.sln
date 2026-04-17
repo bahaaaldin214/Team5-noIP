@@ -1,10 +1,15 @@
+﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 17
-VisualStudioVersion = 17.14.36616.10 d17.14
+VisualStudioVersion = 17.14.36616.10
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EvergineViewport", "EvergineViewport\EvergineViewport.csproj", "{6DEA9C6A-667D-49F8-89FA-40A1F595B48B}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EvergineViewport.MAUI", "EvergineViewport.MAUI\EvergineViewport.MAUI.csproj", "{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EvergineViewport.Tests", "Tests\EvergineViewport.Tests\EvergineViewport.Tests.csproj", "{2F03C005-A801-499D-9DBA-1232D0CDD415}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -57,9 +62,28 @@ Global
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Release|x86.ActiveCfg = Release|Any CPU
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Release|x86.Build.0 = Release|Any CPU
 		{DA2E207C-01A5-B5F3-4747-7F2E8E59DE7F}.Release|x86.Deploy.0 = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|ARM64.ActiveCfg = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|ARM64.Build.0 = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|x64.Build.0 = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Debug|x86.Build.0 = Debug|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|ARM64.ActiveCfg = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|ARM64.Build.0 = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|x64.ActiveCfg = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|x64.Build.0 = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|x86.ActiveCfg = Release|Any CPU
+		{2F03C005-A801-499D-9DBA-1232D0CDD415}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{2F03C005-A801-499D-9DBA-1232D0CDD415} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {F925F91C-69BD-48DC-A39A-63F045514047}

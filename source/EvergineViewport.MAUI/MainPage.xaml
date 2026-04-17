@@ -3,46 +3,78 @@
     x:Class="Main.MainPage"
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-    Title="Patients">
+    Title="Patients"
+    BackgroundColor="{AppThemeBinding Light=#F8FAFC, Dark=#121212}">
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="+ Add Patient"
+                     Clicked="OnCreatePatientClicked" />
+    </ContentPage.ToolbarItems>
+
     <Grid Padding="20"
           RowDefinitions="Auto,Auto,*"
           RowSpacing="12">
         <Label Text="Patient Workspace"
                FontSize="24"
-               FontAttributes="Bold" />
+               FontAttributes="Bold"
+               TextColor="{AppThemeBinding Light=#111827, Dark=#F3F4F6}" />
 
         <Button Grid.Row="1"
-                Text="Create Patient"
+                Text="+ Add Patient (Name + Weight)"
                 Clicked="OnCreatePatientClicked"
-                BackgroundColor="CornflowerBlue"
-                TextColor="White" />
+                BackgroundColor="{AppThemeBinding Light=#2D6CDF, Dark=#3B82F6}"
+                TextColor="White"
+                FontAttributes="Bold"
+                HeightRequest="52" />
 
         <CollectionView Grid.Row="2"
                         x:Name="PatientsCollectionView"
-                        SelectionMode="Single"
-                        SelectionChanged="OnPatientSelected">
-            <CollectionView.EmptyView>
-                <VerticalStackLayout Spacing="8"
-                                     Padding="10">
-                    <Label Text="No patients yet."
-                           FontAttributes="Bold" />
-                    <Label Text="Create your first patient to start the workflow."
-                           TextColor="#666666" />
-                </VerticalStackLayout>
-            </CollectionView.EmptyView>
+                        SelectionMode="None">
+            <CollectionView.EmptyView>No patients yet. Create your first patient to start the workflow.</CollectionView.EmptyView>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
                     <Frame Margin="0,4"
-                           Padding="12"
-                           BorderColor="#DDDDDD"
-                           CornerRadius="8">
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="{Binding Name}"
-                                   FontSize="16"
-                                   FontAttributes="Bold" />
-                            <Label Text="{Binding MRN}"
-                                   TextColor="#666666" />
-                        </VerticalStackLayout>
+                            Padding="12"
+                            BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E1E1E}"
+                            BorderColor="{AppThemeBinding Light=#DDDDDD, Dark=#333333}"
+                            CornerRadius="8">
+                        <Frame.GestureRecognizers>
+                            <TapGestureRecognizer Tapped="OnPatientRowTapped" />
+                            <PointerGestureRecognizer PointerEntered="OnPatientRowPointerEntered"
+                                                      PointerExited="OnPatientRowPointerExited" />
+                        </Frame.GestureRecognizers>
+
+                        <Grid ColumnDefinitions="*,Auto,Auto"
+                              ColumnSpacing="8"
+                              VerticalOptions="Center">
+                            <VerticalStackLayout Grid.Column="0"
+                                                 Spacing="2"
+                                                 VerticalOptions="Center">
+                                <Label Text="{Binding Name}"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light=#111827, Dark=#F3F4F6}" />
+                                <Label Text="{Binding BodyWeight, StringFormat='Weight: {0:F1} kg'}"
+                                       TextColor="{AppThemeBinding Light=#4B5563, Dark=#CBD5E1}"
+                                       FontAttributes="Italic" />
+                            </VerticalStackLayout>
+
+                            <Button Grid.Column="1"
+                                    Text="Edit"
+                                    Clicked="OnEditPatientClicked"
+                                    HorizontalOptions="End"
+                                    VerticalOptions="Center"
+                                    BackgroundColor="{AppThemeBinding Light=#F59E0B, Dark=#B45309}"
+                                    TextColor="White"
+                                    FontAttributes="Bold" />
+                            <Button Grid.Column="2"
+                                    Text="Delete"
+                                    Clicked="OnDeletePatientClicked"
+                                    HorizontalOptions="End"
+                                    VerticalOptions="Center"
+                                    BackgroundColor="{AppThemeBinding Light=#DC2626, Dark=#991B1B}"
+                                    TextColor="White"
+                                    FontAttributes="Bold" />
+                        </Grid>
                     </Frame>
                 </DataTemplate>
             </CollectionView.ItemTemplate>

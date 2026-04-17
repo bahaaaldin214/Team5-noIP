@@ -24,6 +24,14 @@ public partial class VarInputPopup : Popup
         GaitParamsPicker.SelectedIndex = 0;
     }
 
+    public VarInputPopup(double initialBodyWeightKg) : this()
+    {
+        if (initialBodyWeightKg > 0)
+        {
+            BodyWeightEntry.Text = initialBodyWeightKg.ToString("0.##");
+        }
+    }
+
     // ── Toggle Handler ──────────────────────────────────────────
     // Called automatically whenever the Advanced Settings switch
     // is flipped on or off.

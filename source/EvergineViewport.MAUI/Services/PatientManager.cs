@@ -1,5 +1,6 @@
 using EvergineViewport.MAUI.Models;
 using Microsoft.Data.Sqlite;
+using Microsoft.Maui.ApplicationModel;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Numerics;
@@ -22,6 +23,12 @@ namespace EvergineViewport.MAUI.Services
         public string? OverExposurePath { get; set; }
     }
 
+    public sealed class SessionWorkflowState
+    {
+        public string CurrentStep { get; init; } = "Load Surfaces";
+        public bool IsRunning { get; init; }
+    }
+
     public class PatientManager
     {
         private static readonly Lazy<PatientManager> _lazy = new(() => new PatientManager());
@@ -30,6 +37,8 @@ namespace EvergineViewport.MAUI.Services
         private readonly object _stateLock = new();
         private readonly Channel<PipelineCommandRequest> _commandQueue = Channel.CreateUnbounded<PipelineCommandRequest>();
         private readonly ConcurrentDictionary<int, CancellationTokenSource> _sessionCancellationSources = new();
+        private readonly ConcurrentDictionary<int, Task<PipelineStepResult>> _sessionRunningTasks = new();
+        private readonly ConcurrentDictionary<int, string> _sessionRunningStepNames = new();
         private readonly string _dbPath;
 
         private static readonly IReadOnlyDictionary<string, string> _actionToColumnMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -64,7 +73,15 @@ namespace EvergineViewport.MAUI.Services
 
         private PatientManager()
         {
-            _dbPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "team5_patients.db");
+            _dbPath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "Team5",
+                "team5_patients.db");
+            var dbDirectory = Path.GetDirectoryName(_dbPath);
+            if (!string.IsNullOrWhiteSpace(dbDirectory))
+            {
+                Directory.CreateDirectory(dbDirectory);
+            }
             InitializeDatabase();
             LoadPatientsFromDatabase();
             _ = Task.Run(ProcessQueueAsync);
@@ -89,16 +106,16 @@ namespace EvergineViewport.MAUI.Services
             }
         }
 
-        public PatientModel CreatePatient(string name, string mrn)
+        public PatientModel CreatePatient(string name, string mrn, double bodyWeightKg = 0)
         {
             int id = Native.Native_CreatePatient(name, mrn);
-            var newPatient = new PatientModel { Id = id, Name = name, MRN = mrn };
-            Patients.Add(newPatient);
+            var newPatient = new PatientModel { Id = id, Name = name, MRN = mrn, BodyWeight = bodyWeightKg };
+            RunOnMainThread(() => Patients.Add(newPatient));
             ActivePatient = newPatient;
 
             SavePatientToDatabase(newPatient);
             CreateSession(id, "Initial Session");
-            EnsurePipelineStateRow(id, "LoadSurfaces");
+            EnsurePipelineStateRow(id, "Not Started");
             return newPatient;
         }
 
@@ -108,7 +125,10 @@ namespace EvergineViewport.MAUI.Services
             var session = new SessionModel { Id = id, Name = sessionName };
 
             var patient = Patients.FirstOrDefault(p => p.Id == patientId);
-            patient?.Sessions.Add(session);
+            if (patient != null)
+            {
+                RunOnMainThread(() => patient.Sessions.Add(session));
+            }
             ActiveSession = session;
             if (patient != null)
             {
@@ -136,7 +156,152 @@ namespace EvergineViewport.MAUI.Services
             };
 
             targetSession.Meshes.Add(mesh);
+            SaveMeshToDatabase(targetSession.Id, mesh);
             return mesh;
+        }
+
+        public void ReplaceSessionMeshes(SessionModel? session, IReadOnlyList<(string Name, string FilePath)> meshes)
+        {
+            if (session == null)
+            {
+                return;
+            }
+
+            session.Meshes.Clear();
+            DeleteSessionMeshesFromDatabase(session.Id);
+
+            foreach (var mesh in meshes)
+            {
+                int nativeId = Native.Native_AddMesh(session.Id, mesh.Name, mesh.FilePath);
+                var model = new MeshModel
+                {
+                    Id = nativeId,
+                    Name = mesh.Name,
+                    FilePath = mesh.FilePath
+                };
+                session.Meshes.Add(model);
+                SaveMeshToDatabase(session.Id, model);
+            }
+        }
+
+        public void ClearSessionMeshes(SessionModel? session)
+        {
+            if (session == null)
+            {
+                return;
+            }
+
+            session.Meshes.Clear();
+            DeleteSessionMeshesFromDatabase(session.Id);
+        }
+
+        public void ResetLoadSurfaceProgress(SessionModel? session)
+        {
+            if (session == null)
+            {
+                return;
+            }
+
+            var patient = Patients.FirstOrDefault(p => p.Sessions.Any(s => s.Id == session.Id));
+            if (patient == null)
+            {
+                return;
+            }
+
+            patient.CurrentStep = "Not Started";
+            session.CurrentStep = "Not Started";
+
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                """
+                UPDATE patient_pipeline_state
+                SET current_step = 'Not Started',
+                    is_running = 0,
+                    generate_isosurfaces_path = NULL,
+                    load_surfaces_path = NULL
+                WHERE patient_id = $patientId;
+                """;
+            command.Parameters.AddWithValue("$patientId", patient.Id);
+            command.ExecuteNonQuery();
+        }
+
+        public void UpdatePatient(PatientModel? patient, string name, string mrn, double bodyWeightKg)
+        {
+            if (patient == null || string.IsNullOrWhiteSpace(name) || bodyWeightKg <= 0)
+            {
+                return;
+            }
+
+            patient.Name = name.Trim();
+            patient.MRN = (mrn ?? string.Empty).Trim();
+            patient.BodyWeight = bodyWeightKg;
+            SavePatientToDatabase(patient);
+
+            foreach (var session in patient.Sessions)
+            {
+                session.CaseName = patient.Name;
+                session.DEAInput.BodyWeight = patient.BodyWeight;
+                _ = Task.Run(() => Native.Native_UpdateSession(CreateSessionData(session)));
+            }
+        }
+
+        public void DeletePatient(PatientModel? patient)
+        {
+            if (patient == null)
+            {
+                return;
+            }
+
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText =
+                    """
+                    DELETE FROM pipeline_step_results
+                    WHERE session_id IN (SELECT id FROM sessions WHERE patient_id = $patientId);
+                    """;
+                command.Parameters.AddWithValue("$patientId", patient.Id);
+                command.ExecuteNonQuery();
+            }
+
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "DELETE FROM meshes WHERE session_id IN (SELECT id FROM sessions WHERE patient_id = $patientId);";
+                command.Parameters.AddWithValue("$patientId", patient.Id);
+                command.ExecuteNonQuery();
+            }
+
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "DELETE FROM sessions WHERE patient_id = $patientId;";
+                command.Parameters.AddWithValue("$patientId", patient.Id);
+                command.ExecuteNonQuery();
+            }
+
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "DELETE FROM patient_pipeline_state WHERE patient_id = $patientId;";
+                command.Parameters.AddWithValue("$patientId", patient.Id);
+                command.ExecuteNonQuery();
+            }
+
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "DELETE FROM patients WHERE id = $patientId;";
+                command.Parameters.AddWithValue("$patientId", patient.Id);
+                command.ExecuteNonQuery();
+            }
+
+            RunOnMainThread(() => Patients.Remove(patient));
+            if (ReferenceEquals(ActivePatient, patient))
+            {
+                ActivePatient = Patients.FirstOrDefault();
+                ActiveSession = ActivePatient?.Sessions.FirstOrDefault();
+            }
         }
 
         public async Task<PipelineStepResult> QueuePipelineActions(
@@ -175,6 +340,128 @@ namespace EvergineViewport.MAUI.Services
 
             _ = Task.Run(() => Native.Native_CancelSessionAction(sessionId));
             return Task.CompletedTask;
+        }
+
+        public Task<PipelineStepResult> StartPipelineActionsInBackground(
+            SessionModel? session,
+            string stepName,
+            IReadOnlyList<string> actions,
+            DEAInputModel? inputs = null)
+        {
+            if (session == null)
+            {
+                return Task.FromResult(PipelineStepResult.Create(stepName, false, -1, "Active session is required."));
+            }
+
+            if (_sessionRunningTasks.TryGetValue(session.Id, out var activeTask))
+            {
+                return activeTask;
+            }
+
+            _sessionRunningStepNames[session.Id] = stepName;
+            UpdateCurrentStep(session, stepName);
+            SetSessionRunningState(session, true, stepName);
+
+            var task = Task.Run(async () =>
+            {
+                try
+                {
+                    var result = await QueuePipelineActions(session, stepName, actions, inputs);
+                    SavePipelineStepResult(session, result);
+                    return result;
+                }
+                finally
+                {
+                    _sessionRunningTasks.TryRemove(session.Id, out _);
+                    _sessionRunningStepNames.TryRemove(session.Id, out _);
+                    SetSessionRunningState(session, false, null);
+                }
+            });
+
+            _sessionRunningTasks[session.Id] = task;
+            return task;
+        }
+
+        public SessionWorkflowState GetSessionWorkflowState(SessionModel? session)
+        {
+            if (session == null)
+            {
+                return new SessionWorkflowState();
+            }
+
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                """
+                SELECT current_step, is_running, load_surfaces_path
+                FROM patient_pipeline_state
+                WHERE patient_id = (
+                    SELECT patient_id FROM sessions WHERE id = $sessionId
+                );
+                """;
+            command.Parameters.AddWithValue("$sessionId", session.Id);
+            using var reader = command.ExecuteReader();
+
+            if (!reader.Read())
+            {
+                return new SessionWorkflowState();
+            }
+
+            string currentStep = reader.GetString(0);
+            bool isRunning = reader.GetInt32(1) == 1;
+            bool hasLoadSurfacesPath = !reader.IsDBNull(2) && !string.IsNullOrWhiteSpace(reader.GetString(2));
+
+            // Legacy rows used "LoadSurfaces" as the initial value before step 0 actually ran.
+            if (!isRunning
+                && currentStep.Equals("LoadSurfaces", StringComparison.OrdinalIgnoreCase)
+                && !hasLoadSurfacesPath)
+            {
+                currentStep = "Not Started";
+            }
+
+            return new SessionWorkflowState
+            {
+                CurrentStep = currentStep,
+                IsRunning = isRunning
+            };
+        }
+
+        public bool IsSessionRunning(SessionModel? session)
+        {
+            return session != null && _sessionRunningTasks.ContainsKey(session.Id);
+        }
+
+        public string? GetRunningStepName(SessionModel? session)
+        {
+            if (session == null)
+            {
+                return null;
+            }
+
+            _sessionRunningStepNames.TryGetValue(session.Id, out var stepName);
+            return stepName;
+        }
+
+        public void UpdateSessionCurrentStep(SessionModel? session, string stepName)
+        {
+            if (session == null || string.IsNullOrWhiteSpace(stepName))
+            {
+                return;
+            }
+
+            UpdateCurrentStep(session, stepName);
+        }
+
+        public void UpdatePatientBodyWeight(PatientModel? patient, double bodyWeightKg)
+        {
+            if (patient == null || bodyWeightKg <= 0)
+            {
+                return;
+            }
+
+            patient.BodyWeight = bodyWeightKg;
+            SavePatientToDatabase(patient);
         }
 
         public void UpdateMeshTransform(MeshModel mesh, Matrix4x4 newTransform)
@@ -270,24 +557,29 @@ namespace EvergineViewport.MAUI.Services
             int syncCode = await Task.Run(() => Native.Native_UpdateSession(CreateSessionData(session)), cancellationToken);
             if (syncCode != 0)
             {
-                return PipelineStepResult.Create(
+                var syncFailure = PipelineStepResult.Create(
                     action,
                     false,
                     syncCode,
                     $"Failed to sync session data before action '{action}'.");
+                SavePipelineStepResult(session, syncFailure);
+                return syncFailure;
             }
 
             int actionCode = await Task.Run(() => Native.Native_RunHipProcessAction(session.Id, action), cancellationToken);
             if (actionCode != 0)
             {
-                return BuildActionResult(action, actionCode);
+                var failedResult = BuildActionResult(action, actionCode);
+                SavePipelineStepResult(session, failedResult);
+                return failedResult;
             }
 
             string outputPath = GetDefaultOutputPath(session, action);
             PersistActionResult(session, action, outputPath);
             UpdateCurrentStep(session, action);
-
-            return BuildActionResult(action, actionCode, outputPath);
+            var successResult = BuildActionResult(action, actionCode, outputPath);
+            SavePipelineStepResult(session, successResult);
+            return successResult;
         }
 
         private static PipelineStepResult BuildActionResult(string action, int nativeCode, string? outputPath = null)
@@ -329,7 +621,8 @@ namespace EvergineViewport.MAUI.Services
                 CREATE TABLE IF NOT EXISTS patients(
                     id INTEGER PRIMARY KEY,
                     name TEXT NOT NULL,
-                    mrn TEXT NOT NULL
+                    mrn TEXT NOT NULL,
+                    body_weight REAL NOT NULL DEFAULT 0
                 );
 
                 CREATE TABLE IF NOT EXISTS sessions(
@@ -338,9 +631,17 @@ namespace EvergineViewport.MAUI.Services
                     name TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS meshes(
+                    id INTEGER PRIMARY KEY,
+                    session_id INTEGER NOT NULL,
+                    name TEXT NOT NULL,
+                    path TEXT NOT NULL
+                );
+
                 CREATE TABLE IF NOT EXISTS patient_pipeline_state(
                     patient_id INTEGER PRIMARY KEY,
                     current_step TEXT NOT NULL,
+                    is_running INTEGER NOT NULL DEFAULT 0,
                     generate_isosurfaces_path TEXT,
                     load_surfaces_path TEXT,
                     generate_regional_subchondral_bone_path TEXT,
@@ -352,8 +653,47 @@ namespace EvergineViewport.MAUI.Services
                     dea_run_path TEXT,
                     over_exposure_path TEXT
                 );
+
+                CREATE TABLE IF NOT EXISTS pipeline_step_results(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id INTEGER NOT NULL,
+                    step_name TEXT NOT NULL,
+                    success INTEGER NOT NULL,
+                    native_code INTEGER NOT NULL,
+                    message TEXT NOT NULL,
+                    output_path TEXT,
+                    completed_at_utc TEXT NOT NULL
+                );
                 """;
             command.ExecuteNonQuery();
+
+            using var migrationCommand = connection.CreateCommand();
+            migrationCommand.CommandText =
+                """
+                ALTER TABLE patients ADD COLUMN body_weight REAL NOT NULL DEFAULT 0;
+                """;
+            try
+            {
+                migrationCommand.ExecuteNonQuery();
+            }
+            catch (SqliteException)
+            {
+                // Column already exists.
+            }
+
+            using var runningFlagCommand = connection.CreateCommand();
+            runningFlagCommand.CommandText =
+                """
+                ALTER TABLE patient_pipeline_state ADD COLUMN is_running INTEGER NOT NULL DEFAULT 0;
+                """;
+            try
+            {
+                runningFlagCommand.ExecuteNonQuery();
+            }
+            catch (SqliteException)
+            {
+                // Column already exists.
+            }
         }
 
         private void LoadPatientsFromDatabase()
@@ -362,6 +702,7 @@ namespace EvergineViewport.MAUI.Services
             connection.Open();
 
             var sessionsByPatient = new Dictionary<int, List<SessionModel>>();
+            var sessionsById = new Dictionary<int, SessionModel>();
             using (var sessionsCommand = connection.CreateCommand())
             {
                 sessionsCommand.CommandText = "SELECT id, patient_id, name FROM sessions ORDER BY id;";
@@ -375,10 +716,33 @@ namespace EvergineViewport.MAUI.Services
                         sessionsByPatient[patientId] = sessions;
                     }
 
-                    sessions.Add(new SessionModel
+                    var session = new SessionModel
                     {
                         Id = reader.GetInt32(0),
                         Name = reader.GetString(2)
+                    };
+                    sessions.Add(session);
+                    sessionsById[session.Id] = session;
+                }
+            }
+
+            using (var meshesCommand = connection.CreateCommand())
+            {
+                meshesCommand.CommandText = "SELECT id, session_id, name, path FROM meshes ORDER BY id;";
+                using var reader = meshesCommand.ExecuteReader();
+                while (reader.Read())
+                {
+                    int sessionId = reader.GetInt32(1);
+                    if (!sessionsById.TryGetValue(sessionId, out var session))
+                    {
+                        continue;
+                    }
+
+                    session.Meshes.Add(new MeshModel
+                    {
+                        Id = reader.GetInt32(0),
+                        Name = reader.GetString(2),
+                        FilePath = reader.GetString(3),
                     });
                 }
             }
@@ -386,7 +750,7 @@ namespace EvergineViewport.MAUI.Services
             using var command = connection.CreateCommand();
             command.CommandText =
                 """
-                SELECT p.id, p.name, p.mrn, COALESCE(ps.current_step, 'Not Started')
+                SELECT p.id, p.name, p.mrn, COALESCE(p.body_weight, 0), COALESCE(ps.current_step, 'Not Started')
                 FROM patients p
                 LEFT JOIN patient_pipeline_state ps ON ps.patient_id = p.id
                 ORDER BY p.id;
@@ -401,7 +765,8 @@ namespace EvergineViewport.MAUI.Services
                     Id = patientId,
                     Name = patientReader.GetString(1),
                     MRN = patientReader.GetString(2),
-                    CurrentStep = patientReader.GetString(3)
+                    BodyWeight = patientReader.GetDouble(3),
+                    CurrentStep = patientReader.GetString(4)
                 };
 
                 if (sessionsByPatient.TryGetValue(patientId, out var sessions))
@@ -421,10 +786,11 @@ namespace EvergineViewport.MAUI.Services
             using var connection = new SqliteConnection($"Data Source={_dbPath}");
             connection.Open();
             using var command = connection.CreateCommand();
-            command.CommandText = "INSERT OR REPLACE INTO patients(id, name, mrn) VALUES ($id, $name, $mrn);";
+            command.CommandText = "INSERT OR REPLACE INTO patients(id, name, mrn, body_weight) VALUES ($id, $name, $mrn, $bodyWeight);";
             command.Parameters.AddWithValue("$id", patient.Id);
             command.Parameters.AddWithValue("$name", patient.Name);
             command.Parameters.AddWithValue("$mrn", patient.MRN);
+            command.Parameters.AddWithValue("$bodyWeight", patient.BodyWeight);
             command.ExecuteNonQuery();
         }
 
@@ -437,6 +803,29 @@ namespace EvergineViewport.MAUI.Services
             command.Parameters.AddWithValue("$id", session.Id);
             command.Parameters.AddWithValue("$patientId", patientId);
             command.Parameters.AddWithValue("$name", session.Name);
+            command.ExecuteNonQuery();
+        }
+
+        private void SaveMeshToDatabase(int sessionId, MeshModel mesh)
+        {
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "INSERT OR REPLACE INTO meshes(id, session_id, name, path) VALUES ($id, $sessionId, $name, $path);";
+            command.Parameters.AddWithValue("$id", mesh.Id);
+            command.Parameters.AddWithValue("$sessionId", sessionId);
+            command.Parameters.AddWithValue("$name", mesh.Name);
+            command.Parameters.AddWithValue("$path", mesh.FilePath);
+            command.ExecuteNonQuery();
+        }
+
+        private void DeleteSessionMeshesFromDatabase(int sessionId)
+        {
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM meshes WHERE session_id = $sessionId;";
+            command.Parameters.AddWithValue("$sessionId", sessionId);
             command.ExecuteNonQuery();
         }
 
@@ -493,6 +882,49 @@ namespace EvergineViewport.MAUI.Services
             command.ExecuteNonQuery();
         }
 
+        private void SavePipelineStepResult(SessionModel session, PipelineStepResult result)
+        {
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                """
+                INSERT INTO pipeline_step_results(
+                    session_id, step_name, success, native_code, message, output_path, completed_at_utc
+                ) VALUES (
+                    $sessionId, $stepName, $success, $nativeCode, $message, $outputPath, $completedAtUtc
+                );
+                """;
+            command.Parameters.AddWithValue("$sessionId", session.Id);
+            command.Parameters.AddWithValue("$stepName", result.StepName);
+            command.Parameters.AddWithValue("$success", result.Success ? 1 : 0);
+            command.Parameters.AddWithValue("$nativeCode", result.NativeCode);
+            command.Parameters.AddWithValue("$message", result.Message);
+            command.Parameters.AddWithValue("$outputPath", (object?)result.OutputPath ?? DBNull.Value);
+            command.Parameters.AddWithValue("$completedAtUtc", DateTime.UtcNow.ToString("O"));
+            command.ExecuteNonQuery();
+        }
+
+        private void SetSessionRunningState(SessionModel session, bool isRunning, string? stepName)
+        {
+            using var connection = new SqliteConnection($"Data Source={_dbPath}");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                """
+                UPDATE patient_pipeline_state
+                SET is_running = $isRunning,
+                    current_step = COALESCE($stepName, current_step)
+                WHERE patient_id = (
+                    SELECT patient_id FROM sessions WHERE id = $sessionId
+                );
+                """;
+            command.Parameters.AddWithValue("$isRunning", isRunning ? 1 : 0);
+            command.Parameters.AddWithValue("$stepName", (object?)stepName ?? DBNull.Value);
+            command.Parameters.AddWithValue("$sessionId", session.Id);
+            command.ExecuteNonQuery();
+        }
+
         private static string GetDefaultOutputPath(SessionModel session, string action)
         {
             string root = string.IsNullOrWhiteSpace(session.WorkingFolder)
@@ -501,6 +933,31 @@ namespace EvergineViewport.MAUI.Services
 
             string caseFolder = string.IsNullOrWhiteSpace(session.CaseName) ? "case" : session.CaseName;
             return Path.Combine(root, caseFolder, "PipelineResults", action);
+        }
+
+        private static void RunOnMainThread(Action action)
+        {
+            if (MainThread.IsMainThread)
+            {
+                action();
+                return;
+            }
+
+            var tcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                try
+                {
+                    action();
+                    tcs.TrySetResult(true);
+                }
+                catch (Exception ex)
+                {
+                    tcs.TrySetException(ex);
+                }
+            });
+
+            tcs.Task.GetAwaiter().GetResult();
         }
 
         private sealed class PipelineCommandRequest

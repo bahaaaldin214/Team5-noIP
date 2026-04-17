@@ -7,6 +7,7 @@ using EvergineViewport.MAUI.Services;
 using EvergineViewport.MAUI.ViewModels;
 using EvergineViewport.MAUI.Views;
 using Main.WinUI;
+using System.ComponentModel;
 
 namespace Main
 {
@@ -36,27 +37,8 @@ namespace Main
         // false = Pre-Op (default), true = Post-Op
         public bool IsPostOp   { get; private set; } = false;
 
-        // Per-bone results (true = Left / true = Post-Op)
-        private Dictionary<MeshRole, bool> _roleLaterality = new();
-        private Dictionary<MeshRole, bool> _rolePrePostOp  = new();
-
-        // Dynamic radio rows — filled by Build*Rows() and read at Confirm time
-        private readonly List<(MeshRole Role, RadioButton LeftRadio)>   _lateralityRadioRows = new();
-        private readonly List<(MeshRole Role, RadioButton PostOpRadio)> _prePostOpRadioRows  = new();
-
-        // ── Role label helpers ────────────────────────────────────────────
-        private static readonly (MeshRole Role, string Label)[] _roleLabels =
-        {
-            (MeshRole.PelvisSubchon,    "Pelvic Subchondral Bone"),
-            (MeshRole.FemurSubchon,     "Femoral Subchondral Bone"),
-            (MeshRole.RegionalSubchon,  "Regional Subchondral Bone"),
-            (MeshRole.Other,            "Other / Unknown"),
-        };
-
-        private static readonly Dictionary<MeshRole, string> _roleLabelMap =
-            _roleLabels
-                .Where(r => r.Role != MeshRole.Other && r.Role != MeshRole.Unknown)
-                .ToDictionary(r => r.Role, r => r.Label);
+        private RadioButton? _sessionLeftRadio;
+        private RadioButton? _sessionPostOpRadio;
 
         // ── Per-Step Viewer Visibility Map ────────────────────────────────
         //
@@ -93,50 +75,31 @@ namespace Main
                     MeshRole.RegionalSubchon },
         };
 
-        // ── Pipeline State ───────────────────────────────────────────────
-        //
-        // The pipeline is a sequence of steps the user walks through in
-        // order. Each step corresponds to one button in the sidebar.
-        // All buttons are always visible; only the CURRENT step's button
-        // is enabled at any time.
-        //
-        // pipelineSteps[i] is the View (button or picker) for step i.
-        // currentStep tracks which step the user is currently on (0-indexed).
-        //
-        // Step index | Button          | What it does
-        // ----------|-----------------|------------------------------------
-        //     0     | PickStl         | Load patient surfaces
-        //     1     | Laterality      | Choose L/R hip AND Pre/Post-Op
-        //     2     | CartProj        | Run cartilage projection
-        //     3     | Alignment       | Run pelvis + femur alignment
-        //     4     | CutPao          | Cut PAO fragment
-        //     5     | RunDea          | Run DEA (shows popup for weight)
-        //     6     | CalcOverexpose  | Calculate overexposures
-        //     7     | RegionalContact | Regional contact stresses
-        //
-        private View[] pipelineSteps;
+        private readonly List<PipelineCommandModel> _pipelineCommands;
+        private readonly Stack<int> _undoStack = new();
+        private readonly Dictionary<MeshRole, Button> _meshRoleButtons = new();
+        private readonly Dictionary<int, PropertyChangedEventHandler> _meshModelHandlers = new();
         private int currentStep = 0;
+        private Task<PipelineStepResult>? _activeStepTask;
+        private MeshRole? _selectedMeshRole;
+        private MeshModel? _selectedMeshModel;
+        private bool _isUpdatingMeshPropertiesUi;
 
         private readonly MainViewModel _viewModel;
 
         public WorkflowPage(MainViewModel viewModel)
         {
             InitializeComponent();
-
-            // The ordered list of pipeline steps.
-            // INDEX MATTERS — this is the order the user walks through.
-            // If need to add/remove/reorder steps, change this array
-            // and update the step index table in the comment above.
-            pipelineSteps = new View[]
+            _pipelineCommands = new List<PipelineCommandModel>
             {
-                PickStl,           // 0 - Load surfaces
-                Laterality,        // 1 - Choose laterality + pre/post op (combined)
-                CartProj,          // 2 - Cartilage projection
-                Alignment,         // 3 - Pelvis + Femur alignment
-                CutPao,            // 5 - Cut PAO fragment
-                RunDea,            // 6 - Run DEA
-                CalcOverexpose,    // 7 - Calculate overexposures
-                RegionalContact    // 8 - Regional contact stresses
+                new("Load Surfaces", PickStl, undoAsync: UndoLoadSurfacesAsync),
+                new("Session Metadata", Laterality, undoAsync: UndoSessionMetadataAsync),
+                new("Cartilage Projection", CartProj, undoAsync: UndoCartilageProjectionAsync),
+                new("Alignment", Alignment, undoAsync: UndoAlignmentAsync),
+                new("Cut PAO Fragment", CutPao, undoAsync: UndoCutPaoAsync),
+                new("Run DEA", RunDea, undoAsync: UndoDeaAsync),
+                new("Calculate Overexposures", CalcOverexpose, undoAsync: UndoOverexposureAsync),
+                new("Regional Contact Stresses", RegionalContact, undoAsync: UndoRegionalContactAsync),
             };
 
             // Start at step 0 — only PickStl is enabled (all are visible; others disabled in XAML).
@@ -146,6 +109,17 @@ namespace Main
             _viewModel                     = viewModel;
             BindingContext                 = _viewModel;
             _viewModel.CurrentPatient      = PatientManager.Instance.ActivePatient;
+            RefreshMeshManagementPanel();
+            RestorePipelinePosition();
+        }
+
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            LoadSessionMeshesIntoViewer();
+            RefreshMeshManagementPanel();
+            UpdateSelectedMeshDetails(_selectedMeshRole);
+            RestorePipelinePosition();
         }
 
 
@@ -220,19 +194,29 @@ namespace Main
                 var assignments = assignmentPopup.AssignmentResult;
                 if (assignments == null || assignments.Count == 0) return;
 
+                evergineApplication.ViewerScene.ClearAllModels();
+                _roleToKey.Clear();
+                _roleToFilePath.Clear();
+
                 // ── Load each assigned file ───────────────────────────────
+                var persistedMeshes = new List<(string Name, string FilePath)>();
                 foreach (var (role, filePath) in assignments)
                 {
                     await LoadStlWithRoleAsync(filePath, role);
                     _roleToFilePath[role] = filePath; // saved for Steps 1 & 2
+                    persistedMeshes.Add((role.ToString(), filePath));
                 }
+                PatientManager.Instance.ReplaceSessionMeshes(_viewModel.ActiveSession, persistedMeshes);
+                HydrateSessionMeshModels();
+                AttachMeshModelBindings();
+                RefreshMeshManagementPanel();
 
                 if (_roleToKey.Count == 0)
                 {
                     return;
                 }
 
-                await ExecutePipelineStepAsync(
+                StartPipelineStep(
                     new[] { "GenerateIsosurfaces", "LoadSurfaces" },
                     "Load Surfaces");
             }
@@ -251,151 +235,83 @@ namespace Main
             try { evergineApplication.ViewerScene.AddOrUpdateModel(key, path); }
             catch (Exception ex) { Console.WriteLine($"[Evergine] Failed to render '{path}': {ex.Message}"); }
 
-            try { PatientManager.Instance.ImportMesh(name: key, filePath: path); }
-            catch (Exception ex) { Console.WriteLine($"[PatientManager] ImportMesh failed (expected on Mac): {ex.Message}"); }
-
             await Task.CompletedTask;
         }
 
         // ════════════════════════════════════════════════════════════════
-        //  STEP 1 — LATERALITY  (per-bone, inline)
+        //  STEP 1 — SESSION METADATA (single selection for all meshes)
         // ════════════════════════════════════════════════════════════════
         //
-        //  Auto-detect: filename starts with "L_" → Left pre-checked.
-        //  Everything else → Right pre-checked.
-        //  User reviews and clicks "Confirm Side".
-
         private void BuildLateralityRows()
         {
             LateralityRowsContainer.Children.Clear();
-            _lateralityRadioRows.Clear();
 
-            foreach (var (role, filePath) in _roleToFilePath)
+            bool defaultLeft = _roleToFilePath.Values.Any(p =>
+                Path.GetFileName(p).Contains("_L", StringComparison.OrdinalIgnoreCase));
+
+            _sessionLeftRadio = new RadioButton
             {
-                string fileName    = System.IO.Path.GetFileName(filePath);
-                string label       = _roleLabelMap.TryGetValue(role, out string? lbl) ? lbl : role.ToString();
-                bool   defaultLeft = fileName.Contains("_L", StringComparison.OrdinalIgnoreCase);
-                string groupName   = $"Lat_{role}";
+                Content = "Left",
+                GroupName = "SessionLaterality",
+                IsChecked = defaultLeft
+            };
+            var rightRadio = new RadioButton
+            {
+                Content = "Right",
+                GroupName = "SessionLaterality",
+                IsChecked = !defaultLeft
+            };
 
-                LateralityRowsContainer.Add(new Label
-                {
-                    Text = label, FontSize = 13, FontAttributes = FontAttributes.Bold,
-                    TextColor = Color.FromArgb("#333333"),
-                });
-                LateralityRowsContainer.Add(new Label
-                {
-                    Text = $"File: {fileName}", FontSize = 11,
-                    TextColor = Color.FromArgb("#999999"),
-                });
-
-                var rightRadio = new RadioButton { Content = "Right", GroupName = groupName, IsChecked = !defaultLeft };
-                var leftRadio  = new RadioButton { Content = "Left",  GroupName = groupName, IsChecked =  defaultLeft };
-
-                LateralityRowsContainer.Add(new HorizontalStackLayout
-                {
-                    Spacing = 20, HorizontalOptions = LayoutOptions.Start,
-                    Children = { leftRadio, rightRadio },
-                });
-                LateralityRowsContainer.Add(new BoxView
-                {
-                    HeightRequest = 1, BackgroundColor = Color.FromArgb("#EEEEEE"),
-                    Margin = new Thickness(0, 4, 0, 2),
-                });
-
-                _lateralityRadioRows.Add((role, leftRadio));
-            }
+            LateralityRowsContainer.Add(new HorizontalStackLayout
+            {
+                Spacing = 20,
+                HorizontalOptions = LayoutOptions.Center,
+                Children = { _sessionLeftRadio, rightRadio },
+            });
         }
 
         // Combined confirm — reads both laterality and pre/post op selections
         // before advancing to the next pipeline step.
         private void OnLateralityAndPrePostOpConfirmed(object sender, EventArgs e)
         {
-            // ── Laterality ────────────────────────────────────────────────
-            _roleLaterality = new Dictionary<MeshRole, bool>();
-            foreach (var (role, leftRadio) in _lateralityRadioRows)
-            {
-                _roleLaterality[role] = leftRadio.IsChecked;
-                Console.WriteLine($"Laterality: {role} → {(leftRadio.IsChecked ? "Left" : "Right")}");
-            }
-            if (_roleLaterality.TryGetValue(MeshRole.PelvisSubchon, out bool opLeft))
-                IsLeftSide = opLeft;
-            else if (_roleLaterality.Values.Any())
-                IsLeftSide = _roleLaterality.Values.First();
+            IsLeftSide = _sessionLeftRadio?.IsChecked ?? false;
             Console.WriteLine($"Global IsLeftSide = {IsLeftSide}");
-            // TODO: PatientManager.Instance.SetLaterality(_roleLaterality);
 
-            // ── Pre / Post Op ─────────────────────────────────────────────
-            _rolePrePostOp = new Dictionary<MeshRole, bool>();
-            foreach (var (role, postOpRadio) in _prePostOpRadioRows)
-            {
-                _rolePrePostOp[role] = postOpRadio.IsChecked;
-                Console.WriteLine($"PrePostOp: {role} → {(postOpRadio.IsChecked ? "Post-Op" : "Pre-Op")}");
-            }
-            if (_rolePrePostOp.TryGetValue(MeshRole.PelvisSubchon, out bool opPostOp))
-                IsPostOp = opPostOp;
-            else if (_rolePrePostOp.Values.Any())
-                IsPostOp = _rolePrePostOp.Values.First();
+            IsPostOp = _sessionPostOpRadio?.IsChecked ?? false;
             Console.WriteLine($"Global IsPostOp = {IsPostOp}");
-            // TODO: PatientManager.Instance.SetPrePostOp(_rolePrePostOp);
+
+            if (_viewModel.ActiveSession != null)
+            {
+                _viewModel.ActiveSession.Laterality = IsLeftSide ? 1 : 2;
+                _viewModel.ActiveSession.PreOpOrPostOp = IsPostOp ? 2 : 1;
+            }
 
             OnStepCompleted(true);
         }
 
-        // ════════════════════════════════════════════════════════════════
-        //  STEP 2 — PRE / POST OP  (per-bone, inline — mirrors Laterality)
-        // ════════════════════════════════════════════════════════════════
-        //
-        //  Default: Pre-Op for every bone (no auto-detect from filename).
-        //  User only needs to change the bones that are Post-Op.
-        //  Clicking "Confirm Visit" works exactly like "Confirm Side".
-
         private void BuildPrePostOpRows()
         {
             PrePostOpRowsContainer.Children.Clear();
-            _prePostOpRadioRows.Clear();
 
-            foreach (var (role, filePath) in _roleToFilePath)
+            var preOpRadio = new RadioButton
             {
-                string fileName  = System.IO.Path.GetFileName(filePath);
-                string label     = _roleLabelMap.TryGetValue(role, out string? lbl) ? lbl : role.ToString();
-                string groupName = $"PPO_{role}";
+                Content = "Pre-Op",
+                GroupName = "SessionVisitType",
+                IsChecked = true
+            };
+            _sessionPostOpRadio = new RadioButton
+            {
+                Content = "Post-Op",
+                GroupName = "SessionVisitType",
+                IsChecked = false
+            };
 
-                // ── Bone label ────────────────────────────────────────────
-                PrePostOpRowsContainer.Add(new Label
-                {
-                    Text = label, FontSize = 13, FontAttributes = FontAttributes.Bold,
-                    TextColor = Color.FromArgb("#333333"),
-                });
-
-                // ── File name hint ────────────────────────────────────────
-                PrePostOpRowsContainer.Add(new Label
-                {
-                    Text = $"File: {fileName}", FontSize = 11,
-                    TextColor = Color.FromArgb("#999999"),
-                });
-
-                // ── Radio pair: Pre-Op (default) / Post-Op ────────────────
-                // Pre-Op is always pre-checked — the user only flips bones
-                // that are actually from a post-operative scan.
-                var preOpRadio  = new RadioButton { Content = "Pre-Op",  GroupName = groupName, IsChecked = true  };
-                var postOpRadio = new RadioButton { Content = "Post-Op", GroupName = groupName, IsChecked = false };
-
-                PrePostOpRowsContainer.Add(new HorizontalStackLayout
-                {
-                    Spacing = 20, HorizontalOptions = LayoutOptions.Start,
-                    Children = { preOpRadio, postOpRadio },
-                });
-
-                // ── Divider ───────────────────────────────────────────────
-                PrePostOpRowsContainer.Add(new BoxView
-                {
-                    HeightRequest = 1, BackgroundColor = Color.FromArgb("#EEEEEE"),
-                    Margin = new Thickness(0, 4, 0, 2),
-                });
-
-                // Store PostOp radio — IsChecked == true means Post-Op.
-                _prePostOpRadioRows.Add((role, postOpRadio));
-            }
+            PrePostOpRowsContainer.Add(new HorizontalStackLayout
+            {
+                Spacing = 20,
+                HorizontalOptions = LayoutOptions.Center,
+                Children = { preOpRadio, _sessionPostOpRadio },
+            });
         }
 
 
@@ -409,25 +325,22 @@ namespace Main
         // ════════════════════════════════════════════════════════════════
 
         // Step 3 — Cartilage Projection
-        private async void OnCartProjClicked(object sender, EventArgs e)
+        private void OnCartProjClicked(object sender, EventArgs e)
         {
-            //all await methods block the main thread, you can launch the loading screen before the next call and close it in the callbacks
-            await ExecutePipelineStepAsync(
+            StartPipelineStep(
                 new[] { "InitialCartilageProjection", "CartilageSmoothing" },
                 "Cartilage Projection",
                 onSuccess: r => {
                     Console.WriteLine($"[SUCCESS] Cartilage Projection: {r.Message}");
-                    //show success, hide loading
                     },
                 onFailure: r => {Console.WriteLine($"[FAILURE] Cartilage Projection: {r.Message}");
-                    //show failure, hide loading
                     });
         }
 
         // Step 4 — Alignment (Pelvis + Femur)
-        private async void OnAlignmentClicked(object sender, EventArgs e)
+        private void OnAlignmentClicked(object sender, EventArgs e)
         {
-            await ExecutePipelineStepAsync(
+            StartPipelineStep(
                 new[] { "PelvisAlignment", "FemurAlignment" },
                 "Alignment",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Alignment: {r.Message}"),
@@ -435,9 +348,9 @@ namespace Main
         }
 
         // Step 6 — Cut PAO Fragment
-        private async void OnCutPaoClicked(object sender, EventArgs e)
+        private void OnCutPaoClicked(object sender, EventArgs e)
         {
-            await ExecutePipelineStepAsync(
+            StartPipelineStep(
                 new[] { "PAO_Cut" },
                 "Cut PAO Fragment",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Cut PAO Fragment: {r.Message}"),
@@ -445,9 +358,9 @@ namespace Main
         }
 
         // Step 8 — Calculate Overexposures
-        private async void OnCalcOverexposeClicked(object sender, EventArgs e)
+        private void OnCalcOverexposeClicked(object sender, EventArgs e)
         {
-            await ExecutePipelineStepAsync(
+            StartPipelineStep(
                 new[] { "OverExposure" },
                 "Calculate Overexposures",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Calculate Overexposures: {r.Message}"),
@@ -455,9 +368,9 @@ namespace Main
         }
 
         // Step 9 — Regional Contact Stresses
-        private async void OnRegionalContactClicked(object sender, EventArgs e)
+        private void OnRegionalContactClicked(object sender, EventArgs e)
         {
-            await ExecutePipelineStepAsync(
+            StartPipelineStep(
                 new[] { "GenerateRegionalSubchondralBone" },
                 "Regional Contact Stresses",
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Regional Contact Stresses: {r.Message}"),
@@ -472,7 +385,12 @@ namespace Main
         // ── Run DEA ──────────────────────────────────────────
         private async void OnRunDEAClicked(object sender, EventArgs e)
         {
-            var popup = new VarInputPopup();
+            double defaultWeight = _viewModel.CurrentPatient?.BodyWeight
+                ?? PatientManager.Instance.ActivePatient?.BodyWeight
+                ?? 0;
+            var popup = defaultWeight > 0
+                ? new VarInputPopup(defaultWeight)
+                : new VarInputPopup();
             await this.ShowPopupAsync(popup);
 
             var inputs = popup.InputResult;
@@ -486,39 +404,87 @@ namespace Main
             Console.WriteLine($"  Iterations  : {inputs.Iterations}");
             Console.WriteLine($"  Gait Params : {inputs.GaitParams}");
 
-            // TODO: replace the Console.WriteLines above with the real call:
-            // await PatientManager.Instance.RunDEA(inputs);
-            SetLoadingState(true, "Running DEA...");
-            var result = await _viewModel.RunMatlabPipelineWithCallbacks(
+            PatientManager.Instance.UpdatePatientBodyWeight(_viewModel.CurrentPatient, inputs.BodyWeight);
+            StartPipelineStep(
+                new[] { "DEARun" },
+                "Run DEA",
                 inputs,
                 onSuccess: r => Console.WriteLine($"[SUCCESS] Run DEA: {r.Message}"),
                 onFailure: r => Console.WriteLine($"[FAILURE] Run DEA: {r.Message}"));
-            SetLoadingState(false);
-
-            await ShowResultPopupAsync("Run DEA", result);
-            OnStepCompleted(result.Success);
-
         }
 
-        private async Task ExecutePipelineStepAsync(
+        private void StartPipelineStep(
             IReadOnlyList<string> actions,
             string uiStepName,
+            DEAInputModel? inputs = null,
             Action<PipelineStepResult>? onSuccess = null,
             Action<PipelineStepResult>? onFailure = null)
         {
+            if (_viewModel.ActiveSession == null)
+            {
+                _ = DisplayAlert("Pipeline", "No active session is available.", "OK");
+                return;
+            }
+
+            if (_activeStepTask != null && !_activeStepTask.IsCompleted)
+            {
+                _ = DisplayAlert("Pipeline", "A step is already running for this session.", "OK");
+                return;
+            }
+
+            if (PatientManager.Instance.IsSessionRunning(_viewModel.ActiveSession))
+            {
+                _ = DisplayAlert("Pipeline", "This session already has a running background step.", "OK");
+                return;
+            }
+
             onSuccess ??= r => Console.WriteLine($"[SUCCESS] {uiStepName}: {r.Message}");
             onFailure ??= r => Console.WriteLine($"[FAILURE] {uiStepName}: {r.Message}");
 
-            SetLoadingState(true, $"Running {uiStepName}...");
-            var result = await _viewModel.RunActionGroupWithCallbacks(
+            _activeStepTask = PatientManager.Instance.StartPipelineActionsInBackground(
+                _viewModel.ActiveSession,
                 uiStepName,
                 actions,
-                onSuccess: onSuccess,
-                onFailure: onFailure);
-            SetLoadingState(false);
+                inputs);
 
-            await ShowResultPopupAsync(uiStepName, result);
-            OnStepCompleted(result.Success);
+            _ = DisplayAlert("Started", $"{uiStepName} is running in the background.", "OK");
+            _ = ObserveRunningStepAsync(_activeStepTask, uiStepName, onSuccess, onFailure);
+        }
+
+        private async Task ObserveRunningStepAsync(
+            Task<PipelineStepResult> stepTask,
+            string uiStepName,
+            Action<PipelineStepResult> onSuccess,
+            Action<PipelineStepResult> onFailure)
+        {
+            PipelineStepResult result;
+            try
+            {
+                result = await stepTask;
+            }
+            catch (Exception ex)
+            {
+                result = PipelineStepResult.Create(uiStepName, false, -1, ex.Message);
+            }
+
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                if (result.Success)
+                {
+                    onSuccess(result);
+                }
+                else
+                {
+                    onFailure(result);
+                }
+
+                if (Navigation.NavigationStack.LastOrDefault() == this)
+                {
+                    await ShowResultPopupAsync(uiStepName, result);
+                }
+
+                OnStepCompleted(result.Success);
+            });
         }
 
         private async void OnBackToPatientsClicked(object sender, EventArgs e)
@@ -536,8 +502,66 @@ namespace Main
 
             await _viewModel.CancelActiveSessionWork();
             SetLoadingState(false);
-            await DisplayAlert("Cancel", "Cancellation requested. Native cleanup was triggered.", "OK");
+            _activeStepTask = null;
+            _undoStack.Clear();
+            currentStep = 0;
+            AdvanceToStep(0);
+            PatientManager.Instance.UpdateSessionCurrentStep(_viewModel.ActiveSession, "Not Started");
+            await DisplayAlert("Cancel", "Cancellation requested. Pipeline reset to step 0.", "OK");
         }
+
+        private async void OnUndoLastStepClicked(object sender, EventArgs e)
+        {
+            if (_activeStepTask != null && !_activeStepTask.IsCompleted)
+            {
+                await DisplayAlert("Undo", "A step is still running. Cancel or wait for completion first.", "OK");
+                return;
+            }
+
+            if (_undoStack.Count == 0)
+            {
+                await DisplayAlert("Undo", "No completed steps to undo.", "OK");
+                return;
+            }
+
+            int undoneStepIndex = _undoStack.Pop();
+            var command = _pipelineCommands[undoneStepIndex];
+
+            await command.UndoAsync();
+            AdvanceToStep(undoneStepIndex);
+            if (undoneStepIndex == 0)
+            {
+                PatientManager.Instance.UpdateSessionCurrentStep(_viewModel.ActiveSession, "Not Started");
+            }
+            else
+            {
+                PatientManager.Instance.UpdateSessionCurrentStep(_viewModel.ActiveSession, command.StepName);
+            }
+            await DisplayAlert("Undo", $"Returned to '{command.StepName}'. You can run it again.", "OK");
+        }
+
+        private Task UndoLoadSurfacesAsync()
+        {
+            evergineApplication.ViewerScene.ClearAllModels();
+
+            _roleToKey.Clear();
+            _roleToFilePath.Clear();
+            _selectedMeshRole = null;
+            _selectedMeshModel = null;
+            PatientManager.Instance.ClearSessionMeshes(_viewModel.ActiveSession);
+            PatientManager.Instance.ResetLoadSurfaceProgress(_viewModel.ActiveSession);
+            ClearMeshModelBindings();
+            RefreshMeshManagementPanel();
+            UpdateSelectedMeshDetails(null);
+            return Task.CompletedTask;
+        }
+        private static Task UndoSessionMetadataAsync() => Task.CompletedTask;
+        private static Task UndoCartilageProjectionAsync() => Task.CompletedTask;
+        private static Task UndoAlignmentAsync() => Task.CompletedTask;
+        private static Task UndoCutPaoAsync() => Task.CompletedTask;
+        private static Task UndoDeaAsync() => Task.CompletedTask;
+        private static Task UndoOverexposureAsync() => Task.CompletedTask;
+        private static Task UndoRegionalContactAsync() => Task.CompletedTask;
 
         private void SetLoadingState(bool isLoading, string message = "Processing...")
         {
@@ -566,6 +590,14 @@ namespace Main
                 Console.WriteLine($"Step {currentStep} failed. Staying on current step.");
                 return;
             }
+
+            if (currentStep >= 0 && currentStep < _pipelineCommands.Count)
+            {
+                var completedCommand = _pipelineCommands[currentStep];
+                _undoStack.Push(currentStep);
+                PatientManager.Instance.UpdateSessionCurrentStep(_viewModel.ActiveSession, completedCommand.StepName);
+            }
+
             Console.WriteLine($"Step {currentStep} completed successfully.");
             AdvanceToStep(currentStep + 1);
         }
@@ -578,10 +610,15 @@ namespace Main
         /// </summary>
         public void AdvanceToStep(int targetStep)
         {
-            if (targetStep >= pipelineSteps.Length)
+            if (targetStep >= _pipelineCommands.Count)
             {
-                for (int i = 0; i < pipelineSteps.Length; i++)
-                    pipelineSteps[i].IsEnabled = false;
+                for (int i = 0; i < _pipelineCommands.Count; i++)
+                {
+                    if (_pipelineCommands[i].StepView != null)
+                    {
+                        SetViewEnabledState(_pipelineCommands[i].StepView!, false);
+                    }
+                }
                 Console.WriteLine("All pipeline steps completed!");
                 return;
             }
@@ -596,9 +633,19 @@ namespace Main
                 // so they always reflect the current set of loaded bones.
                 if (targetStep == 1) { BuildLateralityRows(); BuildPrePostOpRows(); }
 
-                for (int i = 0; i < pipelineSteps.Length; i++)
-                    pipelineSteps[i].IsEnabled = false;
-                pipelineSteps[targetStep].IsEnabled = true;
+                for (int i = 0; i < _pipelineCommands.Count; i++)
+                {
+                    if (_pipelineCommands[i].StepView != null)
+                    {
+                        SetViewEnabledState(_pipelineCommands[i].StepView!, false);
+                    }
+                }
+
+                var activeView = _pipelineCommands[targetStep].StepView;
+                if (activeView != null)
+                {
+                    SetViewEnabledState(activeView, true);
+                }
 
                 // ── 3D Viewer: show only meshes relevant to this step ─────
                 // UpdateViewerVisibility is called here (inside the same
@@ -610,7 +657,38 @@ namespace Main
                 }
             });
 
-            Console.WriteLine($"[Pipeline] Now on step {currentStep}: {pipelineSteps[currentStep].GetType().Name}");
+            Console.WriteLine($"[Pipeline] Now on step {currentStep}: {_pipelineCommands[currentStep].StepName}");
+        }
+
+        private static void SetViewEnabledState(View view, bool enabled)
+        {
+            view.IsEnabled = enabled;
+            view.Opacity = enabled ? 1.0 : 0.45;
+
+            if (view is Layout layout)
+            {
+                foreach (var child in layout.Children)
+                {
+                    if (child is View childView)
+                    {
+                        SetViewEnabledState(childView, enabled);
+                    }
+                }
+            }
+        }
+
+        private sealed class PipelineCommandModel
+        {
+            public PipelineCommandModel(string stepName, View? stepView = null, Func<Task>? undoAsync = null)
+            {
+                StepName = stepName;
+                StepView = stepView;
+                UndoAsync = undoAsync ?? (() => Task.CompletedTask);
+            }
+
+            public string StepName { get; }
+            public View? StepView { get; }
+            public Func<Task> UndoAsync { get; }
         }
 
         private void UpdateViewerVisibility(int step)
@@ -652,5 +730,358 @@ namespace Main
         }
 
         public void ResetPipeline() => AdvanceToStep(0);
+
+        private void RestorePipelinePosition()
+        {
+            var session = _viewModel.ActiveSession;
+            var state = PatientManager.Instance.GetSessionWorkflowState(session);
+            string? runningStep = PatientManager.Instance.GetRunningStepName(session);
+            bool isRunning = PatientManager.Instance.IsSessionRunning(session) || state.IsRunning;
+            string stepToken = runningStep ?? state.CurrentStep;
+            int stepIndex = ResolveStepIndex(stepToken, isRunning);
+
+            _undoStack.Clear();
+            for (int i = 0; i < stepIndex; i++)
+            {
+                _undoStack.Push(i);
+            }
+
+            currentStep = stepIndex;
+            AdvanceToStep(stepIndex);
+        }
+
+        private int ResolveStepIndex(string? stepToken, bool isRunning)
+        {
+            if (string.IsNullOrWhiteSpace(stepToken))
+            {
+                return 0;
+            }
+
+            if (stepToken.Equals("Not Started", StringComparison.OrdinalIgnoreCase))
+            {
+                return 0;
+            }
+
+            int namedIndex = _pipelineCommands.FindIndex(c => c.StepName.Equals(stepToken, StringComparison.OrdinalIgnoreCase));
+            if (namedIndex >= 0)
+            {
+                return isRunning ? namedIndex : Math.Min(namedIndex + 1, _pipelineCommands.Count - 1);
+            }
+
+            if (!_actionStepMap.TryGetValue(stepToken, out var actionState))
+            {
+                return 0;
+            }
+
+            if (isRunning || !actionState.IsTerminalAction)
+            {
+                return actionState.StepIndex;
+            }
+
+            return Math.Min(actionState.StepIndex + 1, _pipelineCommands.Count - 1);
+        }
+
+        private void RefreshMeshManagementPanel()
+        {
+            MeshButtonsStack.Children.Clear();
+            _meshRoleButtons.Clear();
+
+            foreach (var role in _roleToKey.Keys.OrderBy(r => r.ToString(), StringComparer.OrdinalIgnoreCase))
+            {
+                var button = new Button
+                {
+                    Text = role.ToString(),
+                    CornerRadius = 8,
+                    Padding = new Thickness(10, 8),
+                    FontAttributes = FontAttributes.Bold,
+                    BackgroundColor = Application.Current?.RequestedTheme == AppTheme.Dark
+                        ? Color.FromArgb("#334155")
+                        : Color.FromArgb("#E3EAF4"),
+                    TextColor = Application.Current?.RequestedTheme == AppTheme.Dark
+                        ? Color.FromArgb("#E2E8F0")
+                        : Color.FromArgb("#1E2A38"),
+                    HorizontalOptions = LayoutOptions.Fill
+                };
+
+                button.Clicked += (_, _) => OnMeshRoleButtonClicked(role);
+                MeshButtonsStack.Children.Add(button);
+                _meshRoleButtons[role] = button;
+            }
+
+            ApplyMeshButtonSelectionState(_selectedMeshRole);
+        }
+
+        private void OnMeshRoleButtonClicked(MeshRole role)
+        {
+            if (!_roleToKey.TryGetValue(role, out string? key))
+            {
+                return;
+            }
+
+            _selectedMeshRole = role;
+            ApplyMeshButtonSelectionState(role);
+            UpdateSelectedMeshDetails(role);
+            evergineApplication.ViewerScene.ShowOnlyModels(new[] { key });
+        }
+
+        private void ApplyMeshButtonSelectionState(MeshRole? selectedRole)
+        {
+            foreach (var pair in _meshRoleButtons)
+            {
+                bool isSelected = selectedRole.HasValue && selectedRole.Value == pair.Key;
+                bool darkMode = Application.Current?.RequestedTheme == AppTheme.Dark;
+                pair.Value.BackgroundColor = isSelected
+                    ? Color.FromArgb("#2D6CDF")
+                    : (darkMode ? Color.FromArgb("#334155") : Color.FromArgb("#E3EAF4"));
+                pair.Value.TextColor = isSelected
+                    ? Colors.White
+                    : (darkMode ? Color.FromArgb("#E2E8F0") : Color.FromArgb("#1E2A38"));
+            }
+        }
+
+        private void UpdateSelectedMeshDetails(MeshRole? role)
+        {
+            if (!role.HasValue)
+            {
+                SelectedMeshRoleLabel.Text = "None";
+                SelectedMeshPathLabel.Text = "No mesh selected.";
+                _selectedMeshModel = null;
+                _isUpdatingMeshPropertiesUi = true;
+                SelectedMeshVisibleSwitch.IsEnabled = false;
+                SelectedMeshVisibleSwitch.IsToggled = false;
+                CenterXEntry.IsEnabled = false;
+                CenterYEntry.IsEnabled = false;
+                CenterZEntry.IsEnabled = false;
+                ApplyCenterButton.IsEnabled = false;
+                CenterXEntry.Text = string.Empty;
+                CenterYEntry.Text = string.Empty;
+                CenterZEntry.Text = string.Empty;
+                _isUpdatingMeshPropertiesUi = false;
+                return;
+            }
+
+            SelectedMeshRoleLabel.Text = role.Value.ToString();
+            if (_roleToFilePath.TryGetValue(role.Value, out string? path))
+            {
+                SelectedMeshPathLabel.Text = path;
+            }
+            else
+            {
+                SelectedMeshPathLabel.Text = "Path unavailable.";
+            }
+
+            _selectedMeshModel = GetMeshModelByRole(role.Value);
+            _isUpdatingMeshPropertiesUi = true;
+            bool enabled = _selectedMeshModel != null;
+            SelectedMeshVisibleSwitch.IsEnabled = enabled;
+            CenterXEntry.IsEnabled = enabled;
+            CenterYEntry.IsEnabled = enabled;
+            CenterZEntry.IsEnabled = enabled;
+            ApplyCenterButton.IsEnabled = enabled;
+
+            if (enabled)
+            {
+                SelectedMeshVisibleSwitch.IsToggled = _selectedMeshModel!.IsVisible;
+                CenterXEntry.Text = _selectedMeshModel.Center.X.ToString("F4");
+                CenterYEntry.Text = _selectedMeshModel.Center.Y.ToString("F4");
+                CenterZEntry.Text = _selectedMeshModel.Center.Z.ToString("F4");
+            }
+            _isUpdatingMeshPropertiesUi = false;
+        }
+
+        private void OnClearMeshHighlightClicked(object sender, EventArgs e)
+        {
+            _selectedMeshRole = null;
+            ApplyMeshButtonSelectionState(null);
+            UpdateSelectedMeshDetails(null);
+            UpdateViewerVisibility(currentStep);
+        }
+
+        private void LoadSessionMeshesIntoViewer()
+        {
+            evergineApplication?.ViewerScene?.ClearAllModels();
+            _roleToKey.Clear();
+            _roleToFilePath.Clear();
+            _selectedMeshRole = null;
+            _selectedMeshModel = null;
+            ClearMeshModelBindings();
+
+            var session = _viewModel.ActiveSession;
+            if (session == null)
+            {
+                return;
+            }
+
+            HydrateSessionMeshModels();
+            foreach (var mesh in session.Meshes)
+            {
+                if (!Enum.TryParse(mesh.Name, true, out MeshRole role))
+                {
+                    continue;
+                }
+
+                _roleToKey[role] = mesh.Name;
+                _roleToFilePath[role] = mesh.FilePath;
+
+                try
+                {
+                    evergineApplication?.ViewerScene?.AddOrUpdateModel(mesh.Name, mesh.FilePath);
+                    evergineApplication?.ViewerScene?.SetModelVisible(mesh.Name, mesh.IsVisible);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Viewer] Could not load mesh '{mesh.Name}' from '{mesh.FilePath}': {ex.Message}");
+                }
+            }
+
+            AttachMeshModelBindings();
+        }
+
+        private void HydrateSessionMeshModels()
+        {
+            var session = _viewModel.ActiveSession;
+            if (session == null)
+            {
+                return;
+            }
+
+            foreach (var mesh in session.Meshes)
+            {
+                try
+                {
+                    if (!File.Exists(mesh.FilePath))
+                    {
+                        continue;
+                    }
+
+                    var stl = StlLoader.LoadBinary(mesh.FilePath);
+                    mesh.StlModel = stl;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[MeshModel] Could not hydrate STL for '{mesh.Name}': {ex.Message}");
+                }
+            }
+        }
+
+        private void AttachMeshModelBindings()
+        {
+            var session = _viewModel.ActiveSession;
+            if (session == null)
+            {
+                return;
+            }
+
+            foreach (var mesh in session.Meshes)
+            {
+                if (_meshModelHandlers.ContainsKey(mesh.Id))
+                {
+                    continue;
+                }
+
+                PropertyChangedEventHandler handler = (_, args) =>
+                {
+                    if (args.PropertyName == nameof(MeshModel.IsVisible))
+                    {
+                        ApplyMeshVisibilityToViewer(mesh);
+                    }
+                    else if (args.PropertyName == nameof(MeshModel.Center))
+                    {
+                        ApplyMeshCenterToViewer(mesh);
+                    }
+
+                    if (_selectedMeshModel?.Id == mesh.Id)
+                    {
+                        MainThread.BeginInvokeOnMainThread(() => UpdateSelectedMeshDetails(_selectedMeshRole));
+                    }
+                };
+
+                mesh.PropertyChanged += handler;
+                _meshModelHandlers[mesh.Id] = handler;
+            }
+        }
+
+        private void ClearMeshModelBindings()
+        {
+            var session = _viewModel.ActiveSession;
+            if (session == null)
+            {
+                _meshModelHandlers.Clear();
+                return;
+            }
+
+            foreach (var mesh in session.Meshes)
+            {
+                if (_meshModelHandlers.TryGetValue(mesh.Id, out var handler))
+                {
+                    mesh.PropertyChanged -= handler;
+                }
+            }
+            _meshModelHandlers.Clear();
+        }
+
+        private MeshModel? GetMeshModelByRole(MeshRole role)
+        {
+            return _viewModel.ActiveSession?.Meshes.FirstOrDefault(m =>
+                m.Name.Equals(role.ToString(), StringComparison.OrdinalIgnoreCase));
+        }
+
+        private void OnSelectedMeshVisibilityToggled(object sender, ToggledEventArgs e)
+        {
+            if (_isUpdatingMeshPropertiesUi || _selectedMeshModel == null)
+            {
+                return;
+            }
+
+            _selectedMeshModel.IsVisible = e.Value;
+            ApplyMeshVisibilityToViewer(_selectedMeshModel);
+        }
+
+        private async void OnApplyMeshCenterClicked(object sender, EventArgs e)
+        {
+            if (_selectedMeshModel == null)
+            {
+                return;
+            }
+
+            if (!float.TryParse(CenterXEntry.Text, out float x)
+                || !float.TryParse(CenterYEntry.Text, out float y)
+                || !float.TryParse(CenterZEntry.Text, out float z))
+            {
+                await DisplayAlert("Invalid Center", "Please enter numeric X, Y, and Z center values.", "OK");
+                return;
+            }
+
+            _selectedMeshModel.Center = new System.Numerics.Vector3(x, y, z);
+            ApplyMeshCenterToViewer(_selectedMeshModel);
+        }
+
+        private void ApplyMeshVisibilityToViewer(MeshModel mesh)
+        {
+            evergineApplication?.ViewerScene?.SetModelVisible(mesh.Name, mesh.IsVisible);
+        }
+
+        private void ApplyMeshCenterToViewer(MeshModel mesh)
+        {
+            evergineApplication?.ViewerScene?.SetModelCenter(
+                mesh.Name,
+                new global::Evergine.Mathematics.Vector3(mesh.Center.X, mesh.Center.Y, mesh.Center.Z));
+        }
+
+        private static readonly Dictionary<string, ActionStepState> _actionStepMap = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["GenerateIsosurfaces"] = new ActionStepState(0, false),
+            ["LoadSurfaces"] = new ActionStepState(0, true),
+            ["InitialCartilageProjection"] = new ActionStepState(2, false),
+            ["CartilageSmoothing"] = new ActionStepState(2, true),
+            ["PelvisAlignment"] = new ActionStepState(3, false),
+            ["FemurAlignment"] = new ActionStepState(3, true),
+            ["PAO_Cut"] = new ActionStepState(4, true),
+            ["DEARun"] = new ActionStepState(5, true),
+            ["OverExposure"] = new ActionStepState(6, true),
+            ["GenerateRegionalSubchondralBone"] = new ActionStepState(7, true),
+        };
+
+        private sealed record ActionStepState(int StepIndex, bool IsTerminalAction);
     }
 }

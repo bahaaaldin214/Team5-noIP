@@ -1,6 +1,7 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Numerics;
 using CommunityToolkit.Mvvm.ComponentModel;
+using EvergineViewport;
 
 namespace EvergineViewport.MAUI.Models
 {
@@ -12,10 +13,43 @@ namespace EvergineViewport.MAUI.Models
         public string FilePath { get; set; }
 
         [ObservableProperty]
+        private StlModel? stlModel;
+
+        [ObservableProperty]
         private bool isVisible = true;
 
         [ObservableProperty]
+        private Vector3 center = Vector3.Zero;
+
+        [ObservableProperty]
         private Matrix4x4 transform = Matrix4x4.Identity;
+
+        partial void OnIsVisibleChanged(bool value)
+        {
+            if (stlModel != null)
+            {
+                stlModel.IsVisible = value;
+            }
+        }
+
+        partial void OnCenterChanged(Vector3 value)
+        {
+            if (stlModel != null)
+            {
+                stlModel.Center = new global::Evergine.Mathematics.Vector3(value.X, value.Y, value.Z);
+            }
+        }
+
+        partial void OnStlModelChanged(StlModel? value)
+        {
+            if (value == null)
+            {
+                return;
+            }
+
+            IsVisible = value.IsVisible;
+            Center = new Vector3(value.Center.X, value.Center.Y, value.Center.Z);
+        }
     }
 
     public partial class SessionModel : ObservableObject
@@ -40,11 +74,21 @@ namespace EvergineViewport.MAUI.Models
     public partial class PatientModel : ObservableObject
     {
         public int Id { get; set; }
-        public string Name { get; set; }
-        public string MRN { get; set; }
 
-        // FUTURE: BodyWeight should probably move here from DEAInputModel 
-        // as it is a patient characteristic, not a session/algorithm parameter.
+        [ObservableProperty]
+        private string name = string.Empty;
+
+        [ObservableProperty]
+        private string mrn = string.Empty;
+
+        [ObservableProperty]
+        private double bodyWeight;
+
+        public string MRN
+        {
+            get => Mrn;
+            set => Mrn = value;
+        }
 
         public ObservableCollection<SessionModel> Sessions { get; set; } = new(); //pre op, post op, threads if we get to it. Although in one of the meeting we found out that realistically only one session per patient would be ran 
 

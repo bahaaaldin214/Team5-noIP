@@ -8,8 +8,9 @@ namespace EvergineViewport
     {
         public List<Vector3> Vertices { get; }
         public List<Vector3> Normals { get; }
-        public Vector3 Center { get; }
+        public Vector3 Center { get; set; }
         public float Radius { get; }
+        public bool IsVisible { get; set; } = true;
 
         public StlModel(List<Vector3> v, List<Vector3> n, Vector3 c, float r)
         {

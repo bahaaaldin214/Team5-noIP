@@ -44,6 +44,10 @@ target_include_directories(MatlabBridge PRIVATE
     "${CMAKE_SOURCE_DIR}/MlCore"
 )
 
+if(WIN32)
+    target_compile_definitions(MatlabBridge PRIVATE MLCORE_EXPORTS)
+endif()
+
 if(USE_MATLAB)
     target_compile_definitions(MatlabBridge PRIVATE USE_MATLAB)
 
@@ -67,8 +71,6 @@ if(USE_MATLAB)
     )
 
     if(WIN32)
-        target_compile_definitions(MatlabBridge PRIVATE MLCORE_EXPORTS)
-
         list(LENGTH MATLAB_GENERATED_LIBS MATLAB_LIB_COUNT)
         if(MATLAB_LIB_COUNT EQUAL 0)
             message(FATAL_ERROR
@@ -108,6 +110,8 @@ else()
 endif()
 
 set_target_properties(MatlabBridge PROPERTIES
+    PREFIX ""
+    IMPORT_PREFIX ""
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
@@ -151,6 +155,8 @@ target_include_directories(CpCore PRIVATE
 target_link_libraries(CpCore PRIVATE MatlabBridge)
 
 set_target_properties(CpCore PROPERTIES
+    PREFIX ""
+    IMPORT_PREFIX ""
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
     RUNTIME_OUTPUT_DIRECTORY_DEBUG "${CMAKE_SOURCE_DIR}/bin/Release"
     LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
