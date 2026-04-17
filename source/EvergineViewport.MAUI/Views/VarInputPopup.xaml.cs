@@ -86,10 +86,12 @@ public partial class VarInputPopup : Popup
         {
             BodyWeight = bodyWeight,
 
-            APSpring = ParseOrDefault(APSpringEntry.Text, defaultValue: 5000.0),
-            MLSpring = ParseOrDefault(MLSpringEntry.Text, defaultValue: 5000.0),
-            Tolerance = ParseOrDefault(ToleranceEntry.Text, defaultValue: 1e-6),
+            APSpring   = ParseOrDefault(APSpringEntry.Text,   defaultValue: 5000.0),
+            MLSpring   = ParseOrDefault(MLSpringEntry.Text,   defaultValue: 5000.0),
+            Tolerance  = ParseOrDefault(ToleranceEntry.Text,  defaultValue: 1e-6),
             Iterations = (int)ParseOrDefault(IterationsEntry.Text, defaultValue: 100),
+            MaxStep    = ParseOrDefault(MaxStepEntry.Text,    defaultValue: 0.01),
+            Epsilon    = ParseOrDefault(EpsilonEntry.Text,    defaultValue: 1e-6),
 
             // SelectedItem is an object, so we cast to string.
             // The ?? operator means "if null, use Bergmann instead."

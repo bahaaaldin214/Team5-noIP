@@ -404,6 +404,8 @@ out/
 *.so
 *.lib
 *.exp
+# we need the compiled dlls for the matlab compilations, so we ignore the rest of the build output but not the compiled dlls
+!/source/MatlabCompilations/**/**
 
 # If you generated a Visual Studio project out of CMake, ignore it
 *.vcxproj
@@ -430,4 +432,4 @@ temp
 # Local environment
 env/
 
-!/source/MatlabCompilations/
+source/mcr_error_log.txt

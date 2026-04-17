@@ -109,6 +109,29 @@ int main() {
             int updateRes = Native_UpdateSession(data);
             ExpectTrue(updateRes == 0, "Native_UpdateSession syncs properties through MatlabBridge", failures);
 
+            char caseNameJson[128] = {};
+            int caseNameJsonRes = Native_GetSessionPropertyJson(sessionId, "CaseName", caseNameJson, static_cast<int>(sizeof(caseNameJson)));
+            if (caseNameJsonRes == -3) {
+                std::cout << "[TEST] SKIP: JSON readback actions not found in compiled HipProcessBridge; recompile MATLAB package." << std::endl;
+            } else {
+                bool caseNameJsonOk = ExpectTrue(caseNameJsonRes > 0, "Native_GetSessionPropertyJson returns CaseName JSON", failures);
+                if (caseNameJsonOk) {
+                    ExpectTrue(std::string(caseNameJson).find("TestCase") != std::string::npos,
+                               "CaseName JSON contains the expected session case name", failures);
+                }
+            }
+
+            char deaOutputJson[512] = {};
+            int deaOutputJsonRes = Native_GetSessionDEAOutputJson(sessionId, deaOutputJson, static_cast<int>(sizeof(deaOutputJson)));
+            if (deaOutputJsonRes == -3) {
+                std::cout << "[TEST] SKIP: DEAOutput JSON action not found in compiled HipProcessBridge; recompile MATLAB package." << std::endl;
+            } else {
+                bool deaJsonOk = ExpectTrue(deaOutputJsonRes >= 2, "Native_GetSessionDEAOutputJson returns JSON payload", failures);
+                if (deaJsonOk) {
+                    ExpectTrue(deaOutputJson[0] == '{', "DEAOutput JSON is object-shaped", failures);
+                }
+            }
+
             if (!initOk) {
                 std::cerr << "[TEST] NOTE: InitializeSession failed; see [MlCore] stdout/stderr lines above for bridge details." << std::endl;
             }
@@ -117,7 +140,7 @@ int main() {
     } catch (const std::exception& e) {
         std::cerr << "[TEST] CRITICAL ERROR: " << e.what() << std::endl;
         MatlabBridge::Instance().Terminate(); // Clean up MATLAB runtime
-
+        
         return -1;
     }
 
@@ -128,6 +151,7 @@ int main() {
     if (failures == 0) {
         std::cout << "[TEST] RESULT: PASS" << std::endl;
         MatlabBridge::Instance().Terminate(); // Clean up MATLAB runtime
+        std::cout << "[TEST] All tests passed successfully." << std::endl;
         return 0;
     }
 

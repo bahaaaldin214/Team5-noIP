@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Runtime.InteropServices;
 
 namespace EvergineViewport.MAUI.Services
@@ -77,5 +78,53 @@ namespace EvergineViewport.MAUI.Services
 
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
         public static extern void Native_SetSessionPropertyDouble(int sessionId, string name, double value);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetSessionPropertyJson")]
+        private static extern int Native_GetSessionPropertyJson_Size(int sessionId, string name, IntPtr outBuffer, int bufferSize);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetSessionPropertyJson", CharSet = CharSet.Ansi)]
+        private static extern int Native_GetSessionPropertyJson_Buffer(int sessionId, string name, StringBuilder outBuffer, int bufferSize);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetSessionDEAOutputJson")]
+        private static extern int Native_GetSessionDEAOutputJson_Size(int sessionId, IntPtr outBuffer, int bufferSize);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetSessionDEAOutputJson", CharSet = CharSet.Ansi)]
+        private static extern int Native_GetSessionDEAOutputJson_Buffer(int sessionId, StringBuilder outBuffer, int bufferSize);
+
+        public static string TryGetSessionPropertyJson(int sessionId, string name)
+        {
+            int required = Native_GetSessionPropertyJson_Size(sessionId, name, IntPtr.Zero, 0);
+            if (required <= 0)
+            {
+                return string.Empty;
+            }
+
+            var buffer = new StringBuilder(required);
+            int result = Native_GetSessionPropertyJson_Buffer(sessionId, name, buffer, required);
+            if (result < 0)
+            {
+                return string.Empty;
+            }
+
+            return buffer.ToString();
+        }
+
+        public static string TryGetSessionDEAOutputJson(int sessionId)
+        {
+            int required = Native_GetSessionDEAOutputJson_Size(sessionId, IntPtr.Zero, 0);
+            if (required <= 0)
+            {
+                return string.Empty;
+            }
+
+            var buffer = new StringBuilder(required);
+            int result = Native_GetSessionDEAOutputJson_Buffer(sessionId, buffer, required);
+            if (result < 0)
+            {
+                return string.Empty;
+            }
+
+            return buffer.ToString();
+        }
     }
 }

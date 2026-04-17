@@ -182,6 +182,40 @@
                          PlaceholderColor="#777777" />
                     </VerticalStackLayout>
 
+                    <!-- ── Max Step ──────────────────────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="Max Step Size"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Maximum optimizer step per Newton iteration. Default: 0.01"
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Entry
+                         x:Name="MaxStepEntry"
+                         Placeholder="0.01"
+                         Keyboard="Numeric"
+                         BackgroundColor="White" />
+                    </VerticalStackLayout>
+
+                    <!-- ── Epsilon ────────────────────────── -->
+                    <VerticalStackLayout Spacing="4">
+                        <Label
+                         Text="Epsilon (Gradient Perturbation)"
+                         FontSize="13"
+                         TextColor="#555555" />
+                        <Label
+                         Text="Numerical perturbation for gradient approximation. Default: 1e-6"
+                         FontSize="11"
+                         TextColor="#AAAAAA" />
+                        <Entry
+                         x:Name="EpsilonEntry"
+                         Placeholder="0.000001"
+                         Keyboard="Numeric"
+                         BackgroundColor="White" />
+                    </VerticalStackLayout>
+
                     <!-- ── Gait Loading Parameters ──────── -->
                     <VerticalStackLayout Spacing="4">
                         <Label

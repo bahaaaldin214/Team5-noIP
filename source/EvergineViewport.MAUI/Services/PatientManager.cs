@@ -905,6 +905,26 @@ namespace EvergineViewport.MAUI.Services
             command.ExecuteNonQuery();
         }
 
+        public string GetSessionDEAOutputJson(SessionModel session)
+        {
+            if (session == null)
+            {
+                return string.Empty;
+            }
+
+            return Native.TryGetSessionDEAOutputJson(session.Id);
+        }
+
+        public string GetSessionPropertyJson(SessionModel session, string propertyName)
+        {
+            if (session == null || string.IsNullOrWhiteSpace(propertyName))
+            {
+                return string.Empty;
+            }
+
+            return Native.TryGetSessionPropertyJson(session.Id, propertyName);
+        }
+
         private void SetSessionRunningState(SessionModel session, bool isRunning, string? stepName)
         {
             using var connection = new SqliteConnection($"Data Source={_dbPath}");

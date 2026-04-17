@@ -35,4 +35,6 @@ public:
     // Generic property setting for a session
     void SetSessionProperty(int sessionId, const char* name, const char* value);
     void SetSessionProperty(int sessionId, const char* name, double value);
+    std::string GetSessionPropertyJson(int sessionId, const char* name);
+    std::string GetSessionDEAOutputJson(int sessionId);
 };
