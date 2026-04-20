@@ -79,6 +79,6 @@ The system is designed around a **Handle-Based Architecture** to support the "Wo
 
 * Select **x64** (ARM64 might fail, x86 definitely will).
 
-* Run `EvergineViewport.MAUI`.
+* Run `DEAPlanningStudio.MAUI`.
 
 **Note:** If you get a `DllNotFoundException` related to `Run_DEALib`, check that the runtime DLLs are correctly copying to the bin output (should be handled by the `.csproj` now).

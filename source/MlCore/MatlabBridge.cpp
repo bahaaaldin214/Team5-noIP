@@ -3,6 +3,7 @@
 #include <iostream>
 #include <filesystem>
 #include <cstdlib>
+#include <vector>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -44,11 +45,35 @@ bool MatlabBridge::InitializeUnlocked() {
 #ifdef _WIN32
     static HMODULE hipProcessModule = nullptr;
     if (!hipProcessModule) {
-        std::filesystem::path dllPath = std::filesystem::current_path() / "HipProcessBridge.dll";
-        hipProcessModule = LoadLibraryA(dllPath.string().c_str());
+        std::vector<std::filesystem::path> candidateDllPaths;
+        candidateDllPaths.emplace_back(std::filesystem::current_path() / "HipProcessBridge.dll");
+
+        char modulePath[MAX_PATH] = {};
+        if (GetModuleFileNameA(nullptr, modulePath, MAX_PATH) > 0) {
+            const std::filesystem::path exeDir = std::filesystem::path(modulePath).parent_path();
+            candidateDllPaths.emplace_back(exeDir / "HipProcessBridge.dll");
+            candidateDllPaths.emplace_back(exeDir / ".." / ".." / ".." / "MatlabCompilations" / "current" / "HipProcessBridge.dll");
+        }
+
+        for (const auto& candidatePath : candidateDllPaths) {
+            std::error_code ec;
+            if (!std::filesystem::exists(candidatePath, ec) || ec) {
+                continue;
+            }
+
+            hipProcessModule = LoadLibraryExA(
+                candidatePath.string().c_str(),
+                nullptr,
+                LOAD_WITH_ALTERED_SEARCH_PATH);
+            if (hipProcessModule) {
+                break;
+            }
+        }
+
         if (!hipProcessModule) {
             hipProcessModule = LoadLibraryA("HipProcessBridge.dll");
         }
+
         if (!hipProcessModule) {
             std::cerr << "[MlCore] Error: Failed to load HipProcessBridge.dll before initialization." << std::endl;
             return false;
@@ -163,6 +188,8 @@ void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
     catch (const mwException& e) {
         throw std::runtime_error(std::string("RunHipProcessAction Failed: ") + e.what());
     }
+#else
+    std::cerr << "[MlCore] WARNING: MATLAB is disabled. RunHipProcessAction ignored." << std::endl;
 #endif
 }
 

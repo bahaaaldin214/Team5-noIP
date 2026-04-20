@@ -6,7 +6,7 @@ param(
     [ValidateSet("Release", "Debug")]
     [string]$Configuration = "Release",
 
-    [string]$ProjectPath = (Join-Path $PSScriptRoot "EvergineViewport.MAUI\EvergineViewport.MAUI.csproj"),
+    [string]$ProjectPath = (Join-Path $PSScriptRoot "DEAPlanningStudio.MAUI\DEAPlanningStudio.MAUI.csproj"),
 
     [string]$OutputRoot = (Join-Path $PSScriptRoot "artifacts\installer"),
 
@@ -64,7 +64,7 @@ function Resolve-CertificateSubject {
         return $ProvidedSubject
     }
 
-    $manifestPath = Join-Path $RepoRoot "EvergineViewport.MAUI\Platforms\Windows\Package.appxmanifest"
+    $manifestPath = Join-Path $RepoRoot "DEAPlanningStudio.MAUI\Platforms\Windows\Package.appxmanifest"
     if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
         try {
             [xml]$manifest = Get-Content -LiteralPath $manifestPath
@@ -163,6 +163,10 @@ dotnet publish $ProjectPath `
     -m:1 `
     -v:minimal
 
+if ($LASTEXITCODE -ne 0) {
+    throw "dotnet publish failed with exit code $LASTEXITCODE."
+}
+
 $msixPath = Find-LatestMsix -Root $OutputRoot -Arch $targetArch
 $msixDir = Split-Path -Path $msixPath -Parent
 
@@ -173,7 +177,7 @@ Write-Host "[INFO] Signing MSIX with cert: $($cert.Subject)"
 Write-Host "[INFO] Thumbprint: $thumbprint"
 & $signTool sign /fd SHA256 /sha1 $thumbprint /s My "$msixPath"
 
-$cerPath = Join-Path $msixDir "EvergineViewport.SelfSigned.cer"
+$cerPath = Join-Path $msixDir "DEAPlanningStudio.SelfSigned.cer"
 Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
 
 if (-not $SkipCertificateTrust) {
@@ -186,3 +190,4 @@ Write-Host "[SUCCESS] Certificate exported: $cerPath"
 if (-not $SkipCertificateTrust) {
     Write-Host "[SUCCESS] Certificate imported to CurrentUser TrustedPeople and Root."
 }
+

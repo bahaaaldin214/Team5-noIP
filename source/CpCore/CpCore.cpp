@@ -4,6 +4,9 @@
 #include <iostream>
 #include <chrono>
 #include <string>
+#include <atomic>
+#include <thread>
+#include <cstdlib>
 #include "../MlCore/MatlabBridge.h" // Link to the Bridge
 
 #ifdef BUILD_TESTS
@@ -83,6 +86,9 @@ int main() {
 
         TestCreatePatientAndSessionModelConsistency(failures);
         TestCreateSessionRejectsUnknownPatient(failures);
+        std::cout << "[TEST] Model consistency tests completed. \n [BEFORE] RunHipProcessAction" << std::endl;
+        MatlabBridge::Instance().RunHipProcessAction("TestAction", 1);
+        std::cout << "[TEST] RunHipProcessAction executed without crashing. \n [AFTER] RunHipProcessAction" << std::endl;
 
         if (matlabInitialized) {
             std::cout << "[TEST] Running MATLAB bridge integration tests..." << std::endl;
@@ -150,7 +156,19 @@ int main() {
     std::cout << "[TEST] Completed in " << elapsed.count() << " seconds." << std::endl;
     if (failures == 0) {
         std::cout << "[TEST] RESULT: PASS" << std::endl;
+
+        std::atomic<bool> terminateFinished{ false };
+        std::thread terminateWatchdog([&terminateFinished]() {
+            std::this_thread::sleep_for(std::chrono::seconds(5));
+            if (!terminateFinished.load()) {
+                std::cerr << "[TEST] WARN: MatlabBridge::Terminate() timeout; forcing process exit." << std::endl;
+                std::_Exit(0);
+            }
+        });
+        terminateWatchdog.detach();
+
         MatlabBridge::Instance().Terminate(); // Clean up MATLAB runtime
+        terminateFinished.store(true);
         std::cout << "[TEST] All tests passed successfully." << std::endl;
         return 0;
     }

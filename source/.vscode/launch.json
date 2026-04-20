@@ -1,21 +1,23 @@
 {
     "version": "0.2.0",
     "configurations": [
+        
         {
             "name": ".NET MAUI",
             "type": "maui",
             "request": "launch",
-            "project": "EvergineViewport.MAUI\\EvergineViewport.MAUI.csproj",
+            "project": "DEAPlanningStudio.MAUI\\DEAPlanningStudio.MAUI.csproj",
             "preLaunchTask": "Maui launch and build"
         },
         {
             "name": "CpCore Tests",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}\\bin\\Release\\CpCore.exe",
+            "program": "${workspaceFolder}\\bin\\Release\\Debug\\CpCore.exe",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "preLaunchTask": "build Cmake tests"
         }
     ]
 }
+
