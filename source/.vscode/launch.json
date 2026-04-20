@@ -13,7 +13,7 @@
             "name": "CpCore Tests",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}\\bin\\Release\\CpCore.exe",
+            "program": "${workspaceFolder}\\bin\\Release\\Debug\\CpCore.exe",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "preLaunchTask": "build Cmake tests"
