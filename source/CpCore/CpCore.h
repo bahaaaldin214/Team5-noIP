@@ -1,7 +1,7 @@
 #pragma once
 
 
-#include "stdafx.h"
+#include "cp_stdafx.h"
 
 
 // 1. Mesh Node: Represents a single STL object

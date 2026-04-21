@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
@@ -21,6 +22,11 @@
 
   <ItemGroup>
     <Compile Include="..\..\DEAPlanningStudio.MAUI\Services\PipelineCommandStack.cs" Link="PipelineCommandStack.cs" />
+    <Compile Include="..\..\DEAPlanningStudio.MAUI\Models\Models.cs" Link="Models.cs" />
+    <Compile Include="..\..\DEAPlanningStudio.MAUI\Models\ActionStepState.cs" Link="ActionStepState.cs" />
+    <Compile Include="..\..\DEAPlanningStudio.MAUI\Models\PipelineCommandModel.cs" Link="PipelineCommandModel.cs" />
+    <Compile Include="..\..\DEAPlanningStudio.MAUI\Models\PipelineStepResult.cs" Link="PipelineStepResult.cs" />
+    <Compile Include="..\..\DEAPlanningStudio.MAUI\Models\MeshRole.cs" Link="MeshRole.cs" />
   </ItemGroup>
 </Project>
 

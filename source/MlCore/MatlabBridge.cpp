@@ -1,12 +1,22 @@
-#include "stdafx.h"
+#include "ml_stdafx.h"
 #include "MatlabBridge.h"
 #include <iostream>
 #include <filesystem>
 #include <cstdlib>
 #include <vector>
+#include <iterator>
 #ifdef _WIN32
 #include <windows.h>
 #endif
+
+// Portable environment variable setter
+static int SetEnvVar(const char* name, const char* value) {
+#ifdef _WIN32
+    return _putenv_s(name, value);
+#else
+    return setenv(name, value, 1);
+#endif
+}
 
 MatlabBridge& MatlabBridge::Instance() {
     static MatlabBridge instance;
@@ -91,8 +101,8 @@ bool MatlabBridge::InitializeUnlocked() {
         return false;
     }
 
-    if (_putenv_s("MCR_CACHE_ROOT", mcrCacheRoot.c_str()) != 0 ||
-        _putenv_s("MW_MCR_CACHE_ROOT", mcrCacheRoot.c_str()) != 0) {
+    if (SetEnvVar("MCR_CACHE_ROOT", mcrCacheRoot.c_str()) != 0 ||
+        SetEnvVar("MW_MCR_CACHE_ROOT", mcrCacheRoot.c_str()) != 0) {
         std::cerr << "[MlCore] Error: Failed to configure MATLAB Runtime cache environment variables." << std::endl;
         return false;
     }

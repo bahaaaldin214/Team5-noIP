@@ -1,3 +1,6 @@
+using Microsoft.Maui;
+using Microsoft.Maui.Handlers;
+
 namespace Main.Evergine
 {
     public partial class EvergineViewHandler
@@ -8,10 +11,5 @@ namespace Main.Evergine
         };
 
         public static CommandMapper<EvergineView, EvergineViewHandler> CommandMapper = new(ViewCommandMapper);
-
-        public EvergineViewHandler()
-            : base(PropertyMapper, CommandMapper)
-        {
-        }
     }
 }

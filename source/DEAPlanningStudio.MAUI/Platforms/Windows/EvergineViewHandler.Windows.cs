@@ -12,6 +12,11 @@ namespace Main.Evergine
 {
     public partial class EvergineViewHandler : ViewHandler<EvergineView, WinUIGrid>
     {
+        public EvergineViewHandler()
+            : base(PropertyMapper, CommandMapper)
+        {
+        }
+
         private bool isViewLoaded;
 
         private SwapChainPanel swapChainPanel;

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stdafx.h"
+#include "cp_stdafx.h"
 
 #if defined(_WIN32) || defined(__CYGWIN__)
     // Windows

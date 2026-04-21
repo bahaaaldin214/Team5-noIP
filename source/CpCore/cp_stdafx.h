@@ -4,6 +4,7 @@
 #include <map>
 #include <memory>
 #include <array>
+#include <iterator>
 #include <stdint.h>
 
 #include <string>
