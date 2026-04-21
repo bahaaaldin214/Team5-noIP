@@ -12,6 +12,12 @@ namespace DEAPlanningStudio.MAUI.Models
         public string Name { get; set; }
         public string FilePath { get; set; }
 
+        public MeshRole? Role { get; set; }
+        public string SceneKey => Role?.ToString() ?? Name;
+
+        [ObservableProperty]
+        private Button? actionButton;
+
         [ObservableProperty]
         private StlModel? stlModel;
 
@@ -63,6 +69,14 @@ namespace DEAPlanningStudio.MAUI.Models
         public string CaseName { get; set; } = "";
         public int Laterality { get; set; } = 1; // 1: Left, 2: Right, etc.
         public int PreOpOrPostOp { get; set; } = 1; // 1: Pre, 2: Post
+
+        // --- Added for hierarchical state management ---
+        public bool IsLeftSide => Laterality == 1;
+        public bool IsPostOp => PreOpOrPostOp == 2;
+        public Stack<int> UndoStack { get; } = new();
+
+        [ObservableProperty]
+        private int currentStepIndex = 0;
 
         // DEA Configuration
         public DEAInputModel DEAInput { get; set; } = new();

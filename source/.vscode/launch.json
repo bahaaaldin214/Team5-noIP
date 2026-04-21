@@ -1,9 +1,21 @@
 {
     "version": "0.2.0",
     "configurations": [
-        
         {
-            "name": ".NET MAUI",
+            "name": ".NET MAUI (Skip CMake)",
+            "type": "maui",
+            "request": "launch",
+            "project": "DEAPlanningStudio.MAUI\\DEAPlanningStudio.MAUI.csproj",
+            "preLaunchTask": "maui: Build Only"
+        },
+        {
+            "name": ".NET MAUI (No Build)",
+            "type": "maui",
+            "request": "launch",
+            "project": "DEAPlanningStudio.MAUI\\DEAPlanningStudio.MAUI.csproj"
+        },
+        {
+            "name": ".NET MAUI (Full Build)",
             "type": "maui",
             "request": "launch",
             "project": "DEAPlanningStudio.MAUI\\DEAPlanningStudio.MAUI.csproj",

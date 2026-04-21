@@ -150,12 +150,11 @@ std::string DataModel::GetDEAOutputJson() const {
 
 void DataModel::SetProperties(const std::map<std::string, std::string>& stringProps, 
                              const std::map<std::string, double>& doubleProps) {
-    // Avoid structured bindings if C++17 is not fully enabled or for older compilers,
-    // although we will try to enable C++17 in CMake.
-    for (auto const& [name, val] : stringProps) {
-        SetProperty(name.c_str(), val.c_str());
+    // Traditional loops for maximum compiler compatibility (avoiding structured bindings)
+    for (auto it = stringProps.begin(); it != stringProps.end(); ++it) {
+        SetProperty(it->first.c_str(), it->second.c_str());
     }
-    for (auto const& [name, val] : doubleProps) {
-        SetProperty(name.c_str(), val);
+    for (auto it = doubleProps.begin(); it != doubleProps.end(); ++it) {
+        SetProperty(it->first.c_str(), it->second);
     }
 }

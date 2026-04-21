@@ -1,11 +1,13 @@
 using Evergine.iOS;
 using UIKit;
+using System;
 
-namespace EverSneaks.MAUI.Platforms.iOS
+namespace Main.Platforms.iOS
 {
     public partial class EvergineAppViewController : EvergineViewController
     {
         public event EventHandler OnViewDidLayoutSubviews;
+        public Action LoadAction { get; set; }
 
         public EvergineAppViewController(ObjCRuntime.NativeHandle handle) : base(handle)
         {

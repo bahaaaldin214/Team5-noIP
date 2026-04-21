@@ -1,4 +1,3 @@
-using EverSneaks.MAUI.Platforms.iOS;
 using Evergine.Common.Graphics;
 using Evergine.Framework.Graphics;
 using Evergine.Framework.Services;
@@ -6,11 +5,19 @@ using Microsoft.Maui.Handlers;
 using System.Diagnostics;
 using UIKit;
 using Evergine.iOS;
+using Main.Platforms.iOS;
+using Microsoft.Maui;
+using System;
 
-namespace EverSneaks.MAUI.Evergine
+namespace Main.Evergine
 {
     public partial class EvergineViewHandler : ViewHandler<EvergineView, UIView>
     {
+        public EvergineViewHandler()
+            : base(PropertyMapper, CommandMapper)
+        {
+        }
+
         private EvergineAppViewController evergineViewController;
         private bool isViewLoaded;
         private bool isEvergineInitialized = false;

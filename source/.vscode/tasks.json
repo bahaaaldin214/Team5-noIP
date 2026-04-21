@@ -2,6 +2,13 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "maui: Build Only",
+            "type": "shell",
+            "command": "dotnet build DEAPlanningStudio.MAUI\\DEAPlanningStudio.MAUI.csproj",
+            "group": "build",
+            "problemMatcher": "$msCompile"
+        },
+        {
             "label": "Maui launch and build",
             "dependsOrder": "sequence",
             "dependsOn": [

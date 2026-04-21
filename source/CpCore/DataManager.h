@@ -1,6 +1,6 @@
 #pragma once
 
-#include "stdafx.h"
+#include "cp_stdafx.h"
 
 #include "CpCore.h"
 
