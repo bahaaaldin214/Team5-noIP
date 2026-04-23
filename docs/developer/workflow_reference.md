@@ -30,9 +30,22 @@ The application follows a sequential "Wizard" style workflow for Hip PAO (Periac
 - The resulting headers and DLLs should be updated in `source/MatlabCompilations/`.
 
 ### 2. Modifying C++ Bridges (`MlCore` / `CpCore`)
-- Open the `source/` directory in a C++ capable editor (VS Code with CMake Tools or Visual Studio).
-- Ensure `MATLAB_RUNTIME_PATH` environment variable is set.
-- Rebuild using `build_win.bat`.
+- **Recommended approach (VS debugging)**: Use Visual Studio unified solution
+  ```bash
+  cd source
+  .\build_win.bat --vs
+  ```
+  Then open `source/build/Team5Project.sln` in Visual Studio for cross-language debugging.
+  See [VS C++ Debugging Setup Guide](./vs_cpp_debugging_setup.md) for details.
+
+- **Alternative approach (VS Code)**: Use CMake Tools extension
+  ```bash
+  cd source
+  .\build_win.bat
+  ```
+  Then open `source/` in VS Code with CMake Tools extension.
+
+- **Requirements**: Ensure `MATLAB_RUNTIME_PATH` environment variable is set before building.
 
 ### 3. Modifying MAUI Frontend
 - Open `source/DEAPlanningStudio.MAUI.sln` in Visual Studio 2022.
@@ -43,12 +56,33 @@ The application follows a sequential "Wizard" style workflow for Hip PAO (Periac
 
 ## Build Commands (Windows)
 
-- **C++ Build**:
+- **C++ Build (Fast iteration with Ninja)**:
   ```powershell
   cd source
   .\build_win.bat
   ```
-- **MAUI Build**:
+  
+- **C++ Build (Visual Studio solution for debugging)**:
+  ```powershell
+  cd source
+  .\build_win.bat --vs
+  # Then open: source/build/Team5Project.sln
+  ```
+
+- **C++ Tests (if built with --test flag)**:
+  ```powershell
+  cd source
+  .\build_win.bat --test
+  ```
+
+- **MAUI Build** (standalone):
   ```powershell
   dotnet build source/DEAPlanningStudio.MAUI/DEAPlanningStudio.MAUI.csproj -c Release
+  ```
+
+- **Full Build** (C++ + MAUI, with VS solution):
+  ```powershell
+  cd source
+  .\build_win.bat --vs
+  # C++ builds, then use VS to build MAUI or debug both together
   ```
