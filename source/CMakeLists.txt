@@ -1,8 +1,16 @@
 cmake_minimum_required(VERSION 3.14)
 project(Team5Project)
 
+# Enable solution folders for Visual Studio (organize projects in solution)
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# Ensure proper Visual Studio toolset and Windows SDK version
+if(WIN32)
+    set(CMAKE_SYSTEM_NAME Windows)
+endif()
 
 message(STATUS "System architecture: ${CMAKE_SYSTEM_PROCESSOR}")
 
@@ -145,3 +153,27 @@ set_target_properties(CpCore PROPERTIES
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
 )
+
+# ============================================================================
+# Solution structure: Include the MAUI C# project for unified debugging
+# ============================================================================
+# When CMake generates a Visual Studio solution, include a reference to the
+# MAUI project so both C++ and C# projects appear in the same solution,
+# enabling cross-language debugging (C# -> C++ via P/Invoke).
+
+if(WIN32)
+    # For Visual Studio generator, add the MAUI C# project as an external project
+    # This makes it appear in the solution without CMake managing its build
+    if(CMAKE_GENERATOR MATCHES "Visual Studio")
+        # Create a "virtual" project that represents the MAUI project
+        # This is purely for solution structure; the MAUI project is built by MSBuild
+        add_custom_target(DEAPlanningStudio.MAUI SOURCES
+            "${CMAKE_SOURCE_DIR}/DEAPlanningStudio.MAUI/DEAPlanningStudio.MAUI.csproj"
+        )
+        set_property(TARGET DEAPlanningStudio.MAUI PROPERTY FOLDER "UI")
+    endif()
+endif()
+
+# Mark C++ libraries with solution folder
+set_property(TARGET MatlabBridge PROPERTY FOLDER "C++ Libraries")
+set_property(TARGET CpCore PROPERTY FOLDER "C++ Libraries")

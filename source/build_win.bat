@@ -1,11 +1,23 @@
 @echo off
 setlocal
 
+REM Build script for C++ components (MlCore, CpCore) with CMake
+REM Usage: build_win.bat [--vs] [--test] [MATLAB=ON|MATLAB=OFF]
+REM Options:
+REM   --vs           Generate Visual Studio solution (for VS debugging)
+REM   --test         Build with tests enabled
+REM   MATLAB=ON      Enable MATLAB integration (default: AUTO-detect)
+REM   MATLAB=OFF     Disable MATLAB integration
+REM Example: build_win.bat --vs --test MATLAB=ON
+
 set "MATLAB_MODE=AUTO"
 set "RUN_TESTS=0"
+set "GENERATOR_TYPE=Ninja"
 set "ALL_ARGS=%*"
+
 for %%A in (%*) do (
     if /I "%%~A"=="--test" set "RUN_TESTS=1"
+    if /I "%%~A"=="--vs" set "GENERATOR_TYPE=VisualStudio"
 )
 echo %ALL_ARGS% | findstr /I /C:"MATLAB=OFF" /C:"--matlab=off" >nul && set "MATLAB_MODE=OFF"
 echo %ALL_ARGS% | findstr /I /C:"MATLAB=ON" /C:"--matlab=on" >nul && set "MATLAB_MODE=ON"
@@ -163,14 +175,20 @@ exit /b 1
 :ConfigureCMake
 echo [INFO] Using CMake at: "%CMAKE_EXE%"
 echo [INFO] Configuring CMake...
+echo [INFO] Generator type: %GENERATOR_TYPE%
 
 set "CMAKE_GENERATOR="
-where ninja >nul 2>nul
-if %errorlevel% equ 0 (
-    echo [INFO] Ninja detected. Using Ninja generator.
-    set "CMAKE_GENERATOR=-G Ninja"
+if /I "%GENERATOR_TYPE%"=="VisualStudio" (
+    echo [INFO] Generating Visual Studio solution (for VS debugging)...
+    set "CMAKE_GENERATOR=-G Visual Studio 17 2022"
 ) else (
-    echo [INFO] Ninja not found. Letting CMake choose the default generator.
+    where ninja >nul 2>nul
+    if %errorlevel% equ 0 (
+        echo [INFO] Ninja detected. Using Ninja generator.
+        set "CMAKE_GENERATOR=-G Ninja"
+    ) else (
+        echo [INFO] Ninja not found. Letting CMake choose the default generator.
+    )
 )
 
 if exist build (
@@ -195,13 +213,24 @@ echo [INFO] MATLAB_RUNTIME_PATH: %MATLAB_RUNTIME_PATH%
 echo [INFO] BUILD_CONFIG: %BUILD_CONFIG%
 
 :: 4. Run CMake safely wrapped in quotes
-"%CMAKE_EXE%" %CMAKE_GENERATOR% ^
-  %MATLAB_FLAG% ^
-  %TEST_FLAG% ^
-  -DMATLAB_INCLUDE_DIR="%MATLAB_INCLUDE%" ^
-  -DMATLAB_LIB_DIR="%MATLAB_LIB%" ^
-  -DMATLAB_ROOT_DIR="%MATLAB_ROOT%" ^
-  -S . -B build
+:: For Visual Studio generator, also specify platform (x64) and build config
+if /I "%GENERATOR_TYPE%"=="VisualStudio" (
+    "%CMAKE_EXE%" %CMAKE_GENERATOR% -A x64 -DCMAKE_CONFIGURATION_TYPES=%BUILD_CONFIG% ^
+      %MATLAB_FLAG% ^
+      %TEST_FLAG% ^
+      -DMATLAB_INCLUDE_DIR="%MATLAB_INCLUDE%" ^
+      -DMATLAB_LIB_DIR="%MATLAB_LIB%" ^
+      -DMATLAB_ROOT_DIR="%MATLAB_ROOT%" ^
+      -S . -B build
+) else (
+    "%CMAKE_EXE%" %CMAKE_GENERATOR% ^
+      %MATLAB_FLAG% ^
+      %TEST_FLAG% ^
+      -DMATLAB_INCLUDE_DIR="%MATLAB_INCLUDE%" ^
+      -DMATLAB_LIB_DIR="%MATLAB_LIB%" ^
+      -DMATLAB_ROOT_DIR="%MATLAB_ROOT%" ^
+      -S . -B build
+)
 
 if errorlevel 1 (
     echo [ERROR] CMake configuration failed.
@@ -209,7 +238,13 @@ if errorlevel 1 (
 )
 
 echo [INFO] Building project...
-"%CMAKE_EXE%" --build build --config %BUILD_CONFIG%
+if /I "%GENERATOR_TYPE%"=="VisualStudio" (
+    :: For Visual Studio, build with MSBuild
+    "%CMAKE_EXE%" --build build --config %BUILD_CONFIG%
+) else (
+    :: For Ninja, just build
+    "%CMAKE_EXE%" --build build --config %BUILD_CONFIG%
+)
 if errorlevel 1 (
     echo [ERROR] Build failed.
     exit /b 1
