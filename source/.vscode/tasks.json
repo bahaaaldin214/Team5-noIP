@@ -17,6 +17,21 @@
             ]
         },
         {
+            "label": "maui: Build",
+            "type": "shell",
+            "command": "dotnet",
+            "args": [
+                "build",
+                "EvergineViewport.MAUI.sln",
+                "-c",
+                "Debug"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}"
+            },
+            "problemMatcher": ["$msCompile"]
+        },
+        {
             "label": "buildCmake",
             "type": "shell",
             "command": ".\\build_win.bat",
