@@ -107,7 +107,6 @@
 	</ItemGroup>
 
 	<PropertyGroup>
-		<WindowsPackageType>None</WindowsPackageType>
 		<EvergineProfileName Condition="$(TargetFramework.Contains('-windows'))">#MAUI#Windows</EvergineProfileName>
 		<EvergineProfileName Condition="$(TargetFramework.Contains('-maccatalyst'))">#MAUI#Mac</EvergineProfileName>
 	</PropertyGroup>
