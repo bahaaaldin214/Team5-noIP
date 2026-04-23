@@ -30,12 +30,12 @@ The application follows a sequential "Wizard" style workflow for Hip PAO (Periac
 - The resulting headers and DLLs should be updated in `source/MatlabCompilations/`.
 
 ### 2. Modifying C++ Bridges (`MlCore` / `CpCore`)
-- **Recommended approach (VS debugging)**: Use Visual Studio unified solution
+- **Recommended approach (VS debugging)**: Use Visual Studio integration
   ```bash
   cd source
-  .\build_win.bat --vs
+  .\generate_vs_solution.bat
   ```
-  Then open `source/build/Team5Project.sln` in Visual Studio for cross-language debugging.
+  Then open the `source` folder in Visual Studio (**File > Open > Folder**) for cross-language debugging.
   See [VS C++ Debugging Setup Guide](./vs_cpp_debugging_setup.md) for details.
 
 - **Alternative approach (VS Code)**: Use CMake Tools extension
@@ -61,12 +61,12 @@ The application follows a sequential "Wizard" style workflow for Hip PAO (Periac
   cd source
   .\build_win.bat
   ```
-  
-- **C++ Build (Visual Studio solution for debugging)**:
+
+- **C++ Build (Visual Studio integration)**:
   ```powershell
   cd source
-  .\build_win.bat --vs
-  # Then open: source/build/Team5Project.sln
+  .\generate_vs_solution.bat
+  # Then open the source folder in VS as a Folder.
   ```
 
 - **C++ Tests (if built with --test flag)**:
@@ -80,9 +80,9 @@ The application follows a sequential "Wizard" style workflow for Hip PAO (Periac
   dotnet build source/DEAPlanningStudio.MAUI/DEAPlanningStudio.MAUI.csproj -c Release
   ```
 
-- **Full Build** (C++ + MAUI, with VS solution):
+- **Full Build** (C++ + MAUI, with VS integration):
   ```powershell
   cd source
-  .\build_win.bat --vs
+  .\generate_vs_solution.bat
   # C++ builds, then use VS to build MAUI or debug both together
   ```

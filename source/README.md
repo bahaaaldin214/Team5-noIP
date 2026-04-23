@@ -57,28 +57,37 @@ The system is designed around a **Handle-Based Architecture** to support the "Wo
 
 * **Code Cleanup:** There are `// TODO` comments scattered throughout the code for specific implementation details we skipped to get the pipeline running.
 
-* **ARM64:** Configs exist, but untested. Stick to x64 for now.
+* **ARM64:** Supported via cross-compilation (ARM64 host -> x64 target). Use `generate_vs_solution.bat` to set up the environment.
 
 ### How to Build & Run
 
 **Prerequisites:**
 
 1. **MATLAB Runtime (Crucial):**
-
    * Go to the `RunDEALib` folder and read `readme.txt`.
-
    * Download and install the specific version linked there.
-
    * **Important:** You must add the runtime `bin/win64` folder to your System PATH to compile the `MlCore` project successfully.
 
-**Running:**
+**Building C++ Components:**
 
-* Open the solution in Visual Studio.
+You can build the native components (`MlCore`, `CpCore`) using the provided batch scripts:
 
+*   **Standard Build (x64):**
+    ```powershell
+    .\build_win.bat
+    ```
+*   **Generate Visual Studio Solution (ARM64/x64):**
+    If you are on an ARM64 machine or want a robust VS integration:
+    ```powershell
+    .\generate_vs_solution.bat
+    ```
+    This creates a `build_ninja` folder. You can open the project in Visual Studio using **File > Open > Folder** and selecting the root directory.
+
+**Running the Application:**
+
+* Open `DEAPlanningStudio.MAUI.sln` in Visual Studio.
 * Select **Debug** configuration.
-
-* Select **x64** (ARM64 might fail, x86 definitely will).
-
+* Select **x64** (Targeting x64 is required for MATLAB Runtime compatibility).
 * Run `DEAPlanningStudio.MAUI`.
 
 **Note:** If you get a `DllNotFoundException` related to `Run_DEALib`, check that the runtime DLLs are correctly copying to the bin output (should be handled by the `.csproj` now).

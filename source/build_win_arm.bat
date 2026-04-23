@@ -4,6 +4,35 @@ setlocal
 echo [INFO] Detecting architecture...
 echo [INFO] Architecture detected: %PROCESSOR_ARCHITECTURE%
 
+:: 1. Find Visual Studio (Insiders/Preview)
+set "VS_PATH="
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" set "VSWHERE=%ProgramFiles%\Microsoft Visual Studio\Installer\vswhere.exe"
+
+if exist "%VSWHERE%" (
+    echo [INFO] Searching for Visual Studio installation...
+    "%VSWHERE%" -latest -products * -prerelease -property installationPath > "%TEMP%\vs_path.txt"
+    set /p VS_PATH=<"%TEMP%\vs_path.txt"
+    del "%TEMP%\vs_path.txt"
+)
+
+if not defined VS_PATH (
+    echo [ERROR] Visual Studio not found.
+    exit /b 1
+)
+
+echo [INFO] Using Visual Studio at: "%VS_PATH%"
+
+:: 2. Initialize environment
+set "VCVARS_PATH=%VS_PATH%\VC\Auxiliary\Build\vcvarsall.bat"
+if exist "%VCVARS_PATH%" (
+    echo [INFO] Initializing Visual Studio environment...
+    call "%VCVARS_PATH%" arm64
+) else (
+    echo [ERROR] Could not find vcvarsall.bat at "%VCVARS_PATH%".
+    exit /b 1
+)
+
 :: Check architecture to disable MATLAB on ARM64
 if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
     echo [WARNING] ARM64 detected. MATLAB Runtime is not supported on this architecture.
@@ -12,14 +41,6 @@ if /I "%PROCESSOR_ARCHITECTURE%"=="ARM64" (
     :: If running on an x64 machine, leave MATLAB enabled (or set to ON)
     set MATLAB_FLAG=-DUSE_MATLAB=ON
 )
-
-echo [INFO] Checking for MSVC compiler environment...
-where cl >nul 2>nul
-:: If cl.exe is already in PATH, jump straight to configuring
-if %errorlevel% equ 0 goto :ConfigureCMake
-
-echo [INFO] Initializing Visual Studio 2026 ARM64 environment...
-call "C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Auxiliary\Build\vcvarsall.bat" arm64
 
 :: Using 'errorlevel 1' instead of %errorlevel% avoids delayed expansion bugs
 if errorlevel 1 (

@@ -1,0 +1,20 @@
+# Build directories
+build/
+build_vs/
+build_ninja/
+bin/
+obj/
+artifacts/
+
+# Visual Studio files
+.vs/
+*.user
+*.suo
+*.sln.docstates
+
+# MATLAB files
+mcr_error_log.txt
+
+# Temporary files
+*.tmp
+temp_vs_path.txt

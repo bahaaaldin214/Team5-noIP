@@ -31,7 +31,7 @@ cd "C:\Users\bahaa\Documents\school\BME\senior design\Team5-\source"
 **This will:**
 - Detect your MATLAB Runtime (if installed)
 - Find Visual Studio installation
-- Generate a complete VS solution file at: `source/build/Team5Project.sln`
+- Generate a complete VS solution file at: `source/build_ninja (Open as Folder)`
 
 **Expected output:**
 ```
@@ -48,7 +48,7 @@ start build\Team5Project.sln
 # Option B: Manual
 # - Open Visual Studio
 # - File → Open Project/Solution
-# - Navigate to: source/build/Team5Project.sln
+# - Navigate to: source/build_ninja (Open as Folder)
 ```
 
 ### Step 3: Verify Solution Structure
@@ -154,7 +154,7 @@ rm -Recurse -Force build
 2. In VS: Rebuild MAUI project → F5 to debug
 
 ### When You Need to Debug
-1. Open `source/build/Team5Project.sln`
+1. Open `source/build_ninja (Open as Folder)`
 2. Set breakpoints in both C++ and C#
 3. Press F5
 4. Step through code
@@ -173,7 +173,7 @@ rm -Recurse -Force bin
 You'll know everything is working when you can:
 
 - [ ] Run `.\build_win.bat --vs` without errors
-- [ ] Open `source/build/Team5Project.sln` in Visual Studio
+- [ ] Open `source/build_ninja (Open as Folder)` in Visual Studio
 - [ ] See organized solution with C++ Libraries and UI folders
 - [ ] Set breakpoint in C++ code (red circle appears)
 - [ ] Set breakpoint in C# code (red circle appears)

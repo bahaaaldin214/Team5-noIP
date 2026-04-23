@@ -25,11 +25,16 @@ You must tell the build system where your MATLAB installation resides.
 
 1.  Open a terminal (PowerShell or Command Prompt).
 2.  Navigate to the `source` directory.
-3.  Run the build script:
-    ```powershell
-    .\build_win.bat
-    ```
-4.  Verify that `CpCore.dll` and `MlCore.dll` are generated in `source/build/bin/Release` (or similar).
+3.  Run the appropriate build script:
+    - **Standard x64 Build:**
+      ```powershell
+      .\build_win.bat
+      ```
+    - **ARM64 or Visual Studio Integration:**
+      ```powershell
+      .\generate_vs_solution.bat
+      ```
+4.  Verify that `CpCore.dll` and `MlCore.dll` are generated in `source/build/bin/Release` (or `source/bin/Release`).
 
 ## Step 3: Run the MAUI Application
 
