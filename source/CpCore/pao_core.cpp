@@ -2,8 +2,18 @@
 #include "DataManager.h"
 #include "../MlCore/MatlabBridge.h" // Link to the Bridge
 #include <cstring>
+#include <mutex>
+#include <string>
 
 namespace {
+std::string g_lastErrorMessage;
+std::mutex g_errorMutex;
+
+void SetLastErrorMessage(const std::string& msg) {
+    std::lock_guard<std::mutex> lock(g_errorMutex);
+    g_lastErrorMessage = msg;
+}
+
 int CopyToUserBuffer(const std::string& value, char* outBuffer, int bufferSize) {
     const int requiredSize = static_cast<int>(value.size()) + 1; // include trailing '\0'
 
@@ -62,9 +72,11 @@ int Native_InitializeSession(SessionData data) {
         
         return 0;
     } catch (const std::exception& ex) {
+        SetLastErrorMessage(ex.what());
         std::cerr << "[CpCore] Native_InitializeSession failed: " << ex.what() << std::endl;
         return -1;
     } catch (...) {
+        SetLastErrorMessage("Unknown exception");
         std::cerr << "[CpCore] Native_InitializeSession failed: unknown exception" << std::endl;
         return -1;
     }
@@ -95,9 +107,11 @@ int Native_UpdateSession(SessionData data) {
 
         return 0;
     } catch (const std::exception& ex) {
+        SetLastErrorMessage(ex.what());
         std::cerr << "[CpCore] Native_UpdateSession failed: " << ex.what() << std::endl;
         return -1;
     } catch (...) {
+        SetLastErrorMessage("Unknown exception");
         std::cerr << "[CpCore] Native_UpdateSession failed: unknown exception" << std::endl;
         return -1;
     }
@@ -108,9 +122,11 @@ int Native_RunHipProcessAction(int sessionId, const char* action) {
         MatlabBridge::Instance().RunHipProcessAction(action, sessionId);
         return 0;
     } catch (const std::exception& ex) {
+        SetLastErrorMessage(ex.what());
         std::cerr << "[CpCore] Native_RunHipProcessAction failed: " << ex.what() << std::endl;
         return -1;
     } catch (...) {
+        SetLastErrorMessage("Unknown exception");
         std::cerr << "[CpCore] Native_RunHipProcessAction failed: unknown exception" << std::endl;
         return -1;
     }
@@ -121,9 +137,11 @@ int Native_CancelSessionAction(int sessionId) {
         MatlabBridge::Instance().CancelSession(sessionId);
         return 0;
     } catch (const std::exception& ex) {
+        SetLastErrorMessage(ex.what());
         std::cerr << "[CpCore] Native_CancelSessionAction failed: " << ex.what() << std::endl;
         return -1;
     } catch (...) {
+        SetLastErrorMessage("Unknown exception");
         std::cerr << "[CpCore] Native_CancelSessionAction failed: unknown exception" << std::endl;
         return -1;
     }
@@ -147,12 +165,14 @@ int Native_GetSessionPropertyJson(int sessionId, const char* name, char* outBuff
         const std::string json = MatlabBridge::Instance().GetSessionPropertyJson(sessionId, name);
         return CopyToUserBuffer(json, outBuffer, bufferSize);
     } catch (const std::exception& ex) {
+        SetLastErrorMessage(ex.what());
         std::cerr << "[CpCore] Native_GetSessionPropertyJson failed: " << ex.what() << std::endl;
         if (std::string(ex.what()).find("GetPropertyJSON") != std::string::npos) {
             return -3;
         }
         return -1;
     } catch (...) {
+        SetLastErrorMessage("Unknown exception");
         std::cerr << "[CpCore] Native_GetSessionPropertyJson failed: unknown exception" << std::endl;
         return -1;
     }
@@ -163,13 +183,21 @@ int Native_GetSessionDEAOutputJson(int sessionId, char* outBuffer, int bufferSiz
         const std::string json = MatlabBridge::Instance().GetSessionDEAOutputJson(sessionId);
         return CopyToUserBuffer(json, outBuffer, bufferSize);
     } catch (const std::exception& ex) {
+        SetLastErrorMessage(ex.what());
         std::cerr << "[CpCore] Native_GetSessionDEAOutputJson failed: " << ex.what() << std::endl;
         if (std::string(ex.what()).find("GetPropertyJSON") != std::string::npos) {
             return -3;
         }
         return -1;
     } catch (...) {
+        SetLastErrorMessage("Unknown exception");
         std::cerr << "[CpCore] Native_GetSessionDEAOutputJson failed: unknown exception" << std::endl;
         return -1;
     }
 }
+
+int Native_GetLastErrorMessage(char* outBuffer, int bufferSize) {
+    std::lock_guard<std::mutex> lock(g_errorMutex);
+    return CopyToUserBuffer(g_lastErrorMessage, outBuffer, bufferSize);
+}
+

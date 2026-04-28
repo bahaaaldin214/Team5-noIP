@@ -91,6 +91,21 @@ namespace DEAPlanningStudio.MAUI.Services
         [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetSessionDEAOutputJson", CharSet = CharSet.Ansi)]
         private static extern int Native_GetSessionDEAOutputJson_Buffer(int sessionId, StringBuilder outBuffer, int bufferSize);
 
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetLastErrorMessage", CharSet = CharSet.Ansi)]
+        private static extern int Native_GetLastErrorMessage_Buffer(StringBuilder outBuffer, int bufferSize);
+
+        [DllImport(DllName, CallingConvention = CallingConvention.Cdecl, EntryPoint = "Native_GetLastErrorMessage")]
+        private static extern int Native_GetLastErrorMessage_Size(IntPtr outBuffer, int bufferSize);
+
+        public static string GetLastErrorMessage()
+        {
+            int required = Native_GetLastErrorMessage_Size(IntPtr.Zero, 0);
+            if (required <= 0) return "Unknown native error";
+            var sb = new StringBuilder(required);
+            Native_GetLastErrorMessage_Buffer(sb, required);
+            return sb.ToString();
+        }
+
         public static string TryGetSessionPropertyJson(int sessionId, string name)
         {
             int required = Native_GetSessionPropertyJson_Size(sessionId, name, IntPtr.Zero, 0);

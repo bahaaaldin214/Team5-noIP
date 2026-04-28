@@ -53,7 +53,7 @@
 			<Visible>False</Visible>
 		</Content>
 		
-		<Content Include="$(MSBuildThisFileDirectory)..\bin\Release\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
+		<Content Include="$(MSBuildThisFileDirectory)..\bin\*.dll" Condition="$([MSBuild]::IsOSPlatform('windows'))">
 			<Link>%(Filename)%(Extension)</Link>
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<Visible>true</Visible>

@@ -179,8 +179,7 @@ void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
 
     auto it = sessionDataModels.find(sessionId);
     if (it == sessionDataModels.end()) {
-         std::cerr << "[MlCore] Error: Session " << sessionId << " not initialized." << std::endl;
-         return;
+         throw std::runtime_error("Session " + std::to_string(sessionId) + " not initialized.");
     }
 
     try {
@@ -199,7 +198,9 @@ void MatlabBridge::RunHipProcessAction(const char* action, int sessionId)
         throw std::runtime_error(std::string("RunHipProcessAction Failed: ") + e.what());
     }
 #else
-    std::cerr << "[MlCore] WARNING: MATLAB is disabled. RunHipProcessAction ignored." << std::endl;
+    (void)action;
+    (void)sessionId;
+    throw std::runtime_error("MATLAB is disabled in this build (ARM64 or explicit OFF). Action ignored.");
 #endif
 }
 

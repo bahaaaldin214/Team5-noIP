@@ -587,7 +587,7 @@ namespace DEAPlanningStudio.MAUI.Services
             bool success = nativeCode == 0;
             string message = success
                 ? $"Action '{action}' completed successfully."
-                : $"Action '{action}' failed with native return code {nativeCode}.";
+                : $"Action '{action}' failed with native return code {nativeCode}. Details: {Native.GetLastErrorMessage()}";
 
             return PipelineStepResult.Create(action, success, nativeCode, message, outputPath);
         }

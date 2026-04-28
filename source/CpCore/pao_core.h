@@ -63,4 +63,7 @@ CP_API void Native_SetSessionPropertyDouble(int sessionId, const char* name, dou
 CP_API int Native_GetSessionPropertyJson(int sessionId, const char* name, char* outBuffer, int bufferSize);
 CP_API int Native_GetSessionDEAOutputJson(int sessionId, char* outBuffer, int bufferSize);
 
+// Error Handling API
+CP_API int Native_GetLastErrorMessage(char* outBuffer, int bufferSize);
+
 } // extern "C"

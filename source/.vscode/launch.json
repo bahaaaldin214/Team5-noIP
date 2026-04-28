@@ -25,10 +25,16 @@
             "name": "CpCore Tests",
             "type": "cppvsdbg",
             "request": "launch",
-            "program": "${workspaceFolder}\\bin\\Release\\Debug\\CpCore.exe",
+            "program": "${workspaceFolder}\\bin\\CpCore.exe",
             "cwd": "${workspaceFolder}",
             "console": "integratedTerminal",
             "preLaunchTask": "build Cmake tests"
+        },
+        {
+            "name": "Attach C++ to MAUI",
+            "type": "cppvsdbg",
+            "request": "attach",
+            "processName": "DEAPlanningStudio.MAUI.exe"
         }
     ]
 }

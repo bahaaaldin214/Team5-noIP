@@ -15,8 +15,8 @@ endif()
 message(STATUS "System architecture: ${CMAKE_SYSTEM_PROCESSOR}")
 
 if(WIN32 AND CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64")
-    message(WARNING "Windows ARM64 Architecture detected. Forcing USE_MATLAB=OFF")
-    set(USE_MATLAB OFF CACHE BOOL "MATLAB disabled on Windows ARM" FORCE)
+    message(WARNING "Windows ARM64 Architecture detected. MATLAB Runtime might not be available.")
+    option(USE_MATLAB "Enable MATLAB integration" OFF)
 else()
     option(USE_MATLAB "Enable MATLAB integration" ON)
 endif()
@@ -104,12 +104,9 @@ endif()
 set_target_properties(MatlabBridge PROPERTIES
     PREFIX ""
     IMPORT_PREFIX ""
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
-    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
 )
 
 option(BUILD_TESTS "Build tests as executable" OFF)
@@ -146,12 +143,9 @@ target_link_libraries(CpCore PRIVATE MatlabBridge)
 set_target_properties(CpCore PROPERTIES
     PREFIX ""
     IMPORT_PREFIX ""
-    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    LIBRARY_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    ARCHIVE_OUTPUT_DIRECTORY_RELEASE "${CMAKE_SOURCE_DIR}/bin/Release"
-    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
-    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
-    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin/Release"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
+    LIBRARY_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
+    ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_SOURCE_DIR}/bin"
 )
 
 # ============================================================================
